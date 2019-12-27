@@ -1,0 +1,33 @@
+<h1>urlToRaw,适用doclever参数导入</h1>
+<h2>urlencode</h2>
+<form action="<?php echo url('UrlToRaw') ?>" method="post">
+    <div class="form-group">
+    <textarea name="encode" cols="120" rows="3" class="form-control">
+<?php echo $encode ?></textarea>
+    </div>
+    <button class="pull-right btn btn-default" type="submit" style=" width:60px;">执行</button>
+</form>
+<h2>Raw</h2>
+<textarea rows="3" cols="120" class="form-control">
+ <?php echo $raw_str ?>
+</textarea>
+<table class="table table-striped">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>参数</th>
+          <th>实例</th>
+<!--          <th>注释</th>-->
+        </tr>
+      </thead>
+      <tbody>
+      <?php foreach ($print_arr as $key => $value) { ?>
+        <tr>
+          <th scope="row"><?php echo $key; ?></th>
+          <td><?php echo $value[0]; ?></td>
+          <td><?php echo $value[1]; ?></td>
+<!--          <td>--><?php //echo $raw_str; ?><!--</td>-->
+        </tr>
+      <?php } ?>
+      </tbody>
+    </table>

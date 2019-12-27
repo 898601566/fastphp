@@ -1,0 +1,1 @@
+C:37:"PHPUnit\Runner\DefaultTestResultCache":310:{a:2:{s:7:"defects";a:3:{s:35:"app\tests\StackTest::testPushAndPop";i:4;s:25:"StackTest::testPushAndPop";i:4;s:31:"tests\StackTest::testPushAndPop";i:3;}s:5:"times";a:3:{s:35:"app\tests\StackTest::testPushAndPop";d:0.032;s:25:"StackTest::testPushAndPop";d:0.062;s:31:"tests\StackTest::testPushAndPop";d:0.058;}}}
