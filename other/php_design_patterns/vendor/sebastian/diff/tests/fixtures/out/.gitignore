@@ -1,2 +1,0 @@
-# reset all ignore rules to create sandbox for integration test
-!/other/php_design_patterns/vendor/sebastian/diff/tests/fixtures/out/.editorconfig

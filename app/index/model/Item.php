@@ -1,7 +1,8 @@
 <?php
 
-namespace app\models;
+namespace app\index\model;
 
+use fastphp\base\InstanceTrait;
 use fastphp\base\Model;
 use fastphp\db\Db;
 
@@ -10,7 +11,7 @@ use fastphp\db\Db;
  */
 class Item extends Model
 {
-
+    use  InstanceTrait;
     /**
      * 自定义当前模型操作的数据库表名称，
      * 如果不指定，默认为类名称的小写字符串，
@@ -18,6 +19,8 @@ class Item extends Model
      * @var string
      */
     protected $table = 'item';
+    public $id;
+    public $item_name;
 
     /**
      * 搜索功能，因为Sql父类里面没有现成的like搜索，

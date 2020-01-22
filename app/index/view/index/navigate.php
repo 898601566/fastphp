@@ -55,6 +55,8 @@
     <ul>
         <li><b>工具</b></li>
         <li><a href='<?php echo url('tool/urlToRaw') ?>'>urldecode,适配doclever</a></li>
+        <li><a href='<?php echo url('tool/regularExpressionSource') ?>'>正则表达式基础</a></li>
+        <li><a href='<?php echo url('tool/regularExpression') ?>'>正则表达式示例</a></li>
     </ul>
 </div>
 <div class="col-md-3">

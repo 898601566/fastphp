@@ -12,17 +12,18 @@ class Url
      * @param string $param
      * @return mixed|string
      */
-    public function create_url($relative_path = '', $param = '')
+    public function createUrl($relative_path = '', $param = '')
     {
         if (empty($relative_path)) {
-            return HOST;
+            return Request::instance()->host;
         }
         $this->module_controller_action = $this->formatRelativePath($relative_path);
-        $url = sprintf('//%s/%s', HOST, $this->module_controller_action);
+        $url = sprintf('//%s/%s',  Request::instance()->host, $this->module_controller_action);
         if ($param) {
             $param_str = $this->formatParam($param);
             $url = sprintf("%s?%s", $url, $param_str);
         }
+
         return $url;
     }
 
@@ -53,10 +54,10 @@ class Url
         $count = count($arr);
         switch ($count) {
             case 1:
-                $module_controller_action = sprintf("%s/%s/%s", MODULE, CONTROLLER, $arr[0]);
+                $module_controller_action = sprintf("%s/%s/%s",  Request::instance()->module,  Request::instance()->controller, $arr[0]);
                 break;
             case 2:
-                $module_controller_action = sprintf("%s/%s/%s", MODULE, $arr[0], $arr[1]);
+                $module_controller_action = sprintf("%s/%s/%s",  Request::instance()->module, $arr[0], $arr[1]);
                 break;
             case 3:
                 $module_controller_action = sprintf("%s/%s/%s", $arr[0], $arr[1], $arr[2]);
@@ -67,14 +68,14 @@ class Url
         return $module_controller_action;
     }
 
-//    /**
-//     *  生成带该页面get的链接
-//     * @param string $str 控制器/方法
-//     * @param type 需要设置的get参数
-//     * @return url 生成的链接
-//     */
-//    function mergeUrl($str, $arr = [], $method = "get.")
-//    {
-//        return U($str, array_merge(input($method), $arr));
-//    }
+    /**
+     *  生成带该页面get的链接
+     * @param string $str 控制器/方法
+     * @param type 需要设置的get参数
+     * @return url 生成的链接
+     */
+    function mergeUrl($str, $arr = [], $method = "get.")
+    {
+        return $this->createUrl($str, array_merge(Request::instance()->input($method), $arr));
+    }
 }

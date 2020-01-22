@@ -32,7 +32,7 @@ class DefaultFunction extends Controller
 //        exit;
         $exception = ExceptionHandler::instance();
         set_exception_handler([ExceptionHandler::instance(), 'render']);
-        throw new BaseException('Uncaught Exception');
+        BaseException::instance()->throwException('Uncaught Exception');
     }
 
     public function stringTest()

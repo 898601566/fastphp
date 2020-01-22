@@ -2,27 +2,151 @@
 
 namespace fastphp\base;
 
-use fastphp\db\Sql;
+use fastphp\db\Query;
 
-class Model extends Sql
+/**
+ * @method Model create() 往数据库插入一条数据
+ * @method Model insert() 往数据库插入一条数据
+ * @method Model find() 往数据库插入一条数据
+ * @method number update() 返回影响的记录数
+ * @method Query where() 查询限定
+ * @method Collection select() 添加查询条件
+ * @method Query order 查询限定
+ * @method Query group 查询限定
+ * @method Query with 查询限定
+ * @method Query limit 查询限定
+ * @method Query cache 缓存
+ * @method Query join 连接
+ * @method Query field 字段
+ */
+class Model implements \ArrayAccess
 {
 
-    protected $model;
+    protected static $queryInstance;
 
     public function __construct()
     {
+        $queryInstance = $this->getQueryInstance();
         // 获取数据库表名
-        if (!$this->table)
-        {
+        if (!$this->table) {
             // 获取模型类名称
-            $this->model = get_class($this);
-
+            $model_name = get_class($this);
             // 删除类名最后的 Model 字符
-            $this->model = substr($this->model, 0, -5);
-
+            if (false == strpos($model_name, 'Model')) {
+                $model_name = substr($model_name, 0, -5);
+            }
             // 数据库表名与类名一致
-            $this->table = strtolower($this->model);
+            $this->table = strtolower($model_name);
         }
+        $queryInstance->table = strtolower($this->table);
     }
+
+    /**
+     * 修改器 设置数据对象的值
+     * @access public
+     * @param string $name 名称
+     * @param mixed $value 值
+     * @return void
+     */
+    public function __set($name, $value)
+    {
+        $this->setAttr($name, $value);
+    }
+
+    /**
+     * 获取器 获取数据对象的值
+     * @access public
+     * @param string $name 名称
+     * @return mixed
+     */
+    public function __get($name)
+    {
+        return $this->getAttr($name);
+    }
+
+    /**
+     * 检测数据对象的值
+     * @access public
+     * @param string $name 名称
+     * @return boolean
+     */
+    public function __isset($name)
+    {
+        return !is_null($this->getAttr($name));
+    }
+
+    /**
+     * 销毁数据对象的值
+     * @access public
+     * @param string $name 名称
+     * @return void
+     */
+    public function __unset($name)
+    {
+        unset($this->data[$name], $this->relation[$name]);
+    }
+
+    // ArrayAccess
+    public function offsetSet($name, $value)
+    {
+        $this->setAttr($name, $value);
+    }
+
+    public function offsetExists($name)
+    {
+        return $this->__isset($name);
+    }
+
+    public function offsetUnset($name)
+    {
+        $this->__unset($name);
+    }
+
+    public function offsetGet($name)
+    {
+        return $this->getAttr($name);
+    }
+
+    protected function getAttr($name)
+    {
+        return $this->$name;
+    }
+
+    protected function setAttr($name, $value)
+    {
+        $this->$name = $value;
+    }
+
+    public function __call($method, $args)
+    {
+        $queryInstance = $this->getQueryInstance();
+        return call_user_func_array([$queryInstance, $method], $args);
+    }
+
+    /**
+     * 返回QueryInstance
+     * @return Query
+     */
+    public function getQueryInstance()
+    {
+        if (empty(static::$queryInstance)) {
+            static::$queryInstance = new Query($this);
+        }
+        return static::$queryInstance;
+    }
+
+    /**
+     * 处理搜索结果
+     */
+    public function resultSet($data)
+    {
+        if (!empty($data)) {
+            foreach ($data as $key => $value) {
+                $this->$key = $value;
+            }
+        }
+        return $this;
+    }
+
 
 }

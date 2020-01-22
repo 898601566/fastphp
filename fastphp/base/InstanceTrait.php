@@ -24,7 +24,11 @@ trait InstanceTrait
     public static function instance($options = [])
     {
         if (is_null(static::$instance)) {
-            static::$instance = new static($options);
+            try {
+                static::$instance = new static($options);
+            } catch (\Throwable $e) {
+                ExceptionHandler::instance()->render($e);
+            }
         }
         return static::$instance;
     }

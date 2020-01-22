@@ -1,32 +1,37 @@
-
 <?php
 
 //观察者
 interface IObserver
 {
 
-    function update($sender, $msg);
+    public function update($sender);
 
-    function getName();
+    public function getName();
 }
 
 //被观察者
 interface IObservable
 {
-
-    function addObserver($observer);
+    public function addObserver($observer);
 }
 
 class Software implements IObservable
 {
 
     private $_observers = array();
+    public $msg = '';
 
-    public function notify($msg)
+    public function sendMsg($msg)
     {
-        foreach ($this->_observers as $obs)
-        {
-            $obs->update($this, $msg);
+        $this->msg = $msg;
+        $this->_notify();
+    }
+
+
+    protected function _notify()
+    {
+        foreach ($this->_observers as $obs) {
+            $obs->update($this);
         }
     }
 
@@ -38,8 +43,7 @@ class Software implements IObservable
     public function removeObserver(IObserver $observer_name)
     {
         $index = array_search($observer_name, $this->_observers);
-        if ($index)
-        {
+        if ($index) {
             unset($this->_observers[$index]);
             return;
         }
@@ -50,9 +54,9 @@ class Software implements IObservable
 class Computer implements IObserver
 {
 
-    public function update($sender, $msg)
+    public function update($sender)
     {
-        echo$this->getName(),"收到一条推送,",$msg,'<br>' ;
+        echo $this->getName(), "收到一条推送,", $sender->msg, '<br>';
     }
 
     public function getName()
@@ -65,9 +69,9 @@ class Computer implements IObserver
 class Phone implements IObserver
 {
 
-    public function update($sender, $msg)
+    public function update($sender)
     {
-         echo$this->getName(),"收到一条推送,",$msg,'<br>' ;
+        echo $this->getName(), "收到一条推送,", $sender->msg, '<br>';
     }
 
     public function getName()

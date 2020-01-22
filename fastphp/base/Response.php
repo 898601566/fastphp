@@ -12,7 +12,7 @@ class Response
             http_response_code($code);
         }
         echo $content;
-        exit;
+        return true;
     }
 
     public function json($content, $code = 0)
@@ -22,7 +22,8 @@ class Response
             // 发送状态码
             http_response_code($code);
         }
-        echo json_encode($content,JSON_UNESCAPED_UNICODE);
-        exit;
+        echo json_encode($content, JSON_UNESCAPED_UNICODE);
+        return true;
     }
+
 }

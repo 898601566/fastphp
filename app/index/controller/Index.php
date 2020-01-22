@@ -16,14 +16,17 @@ class Index extends Controller
 
     public function index($str = "hello world")
     {
-
-        $this->navigate();
+       return $this->navigate();
     }
 
     public function navigate()
     {
-        echo $this->render(__FUNCTION__);
-        exit;
+        $view = $this->render(__FUNCTION__);
+//        echo "<pre>";
+//        var_dump([$view]);
+//        exit;
+        return $view;
+//        return null;
     }
 
     public function arrayTest()

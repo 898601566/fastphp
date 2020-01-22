@@ -24,8 +24,8 @@
       <?php foreach ($print_arr as $key => $value) { ?>
         <tr>
           <th scope="row"><?php echo $key; ?></th>
-          <td><?php echo $value[0]; ?></td>
-          <td><?php echo $value[1]; ?></td>
+          <td><?php echo $value[0]??''; ?></td>
+          <td><?php echo $value[1]??''; ?></td>
 <!--          <td>--><?php //echo $raw_str; ?><!--</td>-->
         </tr>
       <?php } ?>

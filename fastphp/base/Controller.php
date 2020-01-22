@@ -53,14 +53,6 @@ class Controller
      */
     public function sendHtml($content = '', $code = 0)
     {
-//        if (is_array($content)) {
-//            foreach ($content as $key => $value) {
-//                $this->_view->assign($key, $value);
-//            }
-//        }
-//        if ($content == false) {
-//            $content = $this->render(CONTROLLER);
-//        }
         $this->_response->html($content, $code);
     }
 
@@ -73,5 +65,26 @@ class Controller
     {
         $this->_response->json($content, $code);
     }
+
+    /**
+     * html格式返回
+     * @param $content
+     * @param int $code
+     */
+    public function html($content = '', $code = 0)
+    {
+        $this->_response->html($content, $code);
+    }
+
+    /**
+     * json格式返回
+     * @param $content
+     * @param int $code
+     */
+    public function json($content, $code = 0)
+    {
+        $this->_response->json($content, $code);
+    }
+
 
 }

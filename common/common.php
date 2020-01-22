@@ -7,14 +7,14 @@
 function the_print($msg, $red = 1)
 {
     if (is_array($msg)) {
+        echo "<pre>";
         var_export($msg);
-        echo "<br>";
+        echo "</pre>";
     } else {
         $msg = $msg == false ? 'false' : str_replace(';', ";\n<br>", $msg);
         $red = $red ? 'red' : 'black';
         echo "<p style='font-size: 16px; color: {$red}'><b>{$msg}</b></p>";
     }
-
 }
 
 function halt_plus($source = '')
@@ -48,7 +48,7 @@ function halt($source = '')
 function url($url, $param = [])
 {
     $url_obj = \fastphp\base\Url::instance();
-    $url = $url_obj->create_url($url, $param);
+    $url = $url_obj->createUrl($url, $param);
     return $url;
 }
 
@@ -69,3 +69,24 @@ function array_merge_plus(Array $source_arr1)
     }
     return $source_arr1;
 }
+
+/**
+ * 使用一个字符串分割另一个字符串(两次),注意'\n'和"\n"是不同的
+ * @param $subject
+ * @param $delimiter1
+ * @param $delimiter2
+ * @param $clear 是否跳过空白字符串,默认跳过
+ * @return array
+ */
+function explode_double($subject, $delimiter1, $delimiter2, $clear = 1)
+{
+    $subject = explode($delimiter1, $subject);
+    $content = [];
+    foreach ($subject as $key => $value) {
+        if ($clear || (!empty($value) && false == preg_match('/^\s*$/', $value))) {
+            $content[] = explode($delimiter2, $value);
+        }
+    }
+    return $content;
+}
+

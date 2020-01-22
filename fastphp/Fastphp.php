@@ -2,38 +2,57 @@
 
 namespace fastphp;
 
+use common\exception\ExceptionHandler;
+use common\exception\ErrorHandler;
+use fastphp\base\Config;
+use fastphp\base\InstanceTrait;
 use fastphp\base\Request;
+use fastphp\base\Response;
 
-defined('CORE_PATH') or define('CORE_PATH', __DIR__);
 
 class Fastphp
 {
-
+//    use InstanceTrait;
     protected $config = null;
 
-
-    public function __construct($config)
+    public function __construct()
     {
-        $this->config = $config;
-
+//        设置核心目录
+        defined('CORE_PATH') or define('CORE_PATH', __DIR__);
+//        设置应用目录
+        defined('APP_PATH') or define('APP_PATH', __DIR__.'/../');
+        //composer加载类
+        require_once(APP_PATH . 'vendor/autoload.php');
+        //加载公共文件
+        require_once(APP_PATH . 'common/common.php');
+//        SPL Autoload
+        spl_autoload_register([$this, 'loadClass']);
+        //加载配置文件
+        $this->config = Config::instance()->load('config.');
+//      根据配置开启调试模式
+        defined('APP_DEBUG') or define('APP_DEBUG', $this->config['app_debug']);
+        //设置开发环境
+        $this->setReporting();
+//        设置数据库信息
+        $this->setDbConfig();
+//        设置异常处理
+        set_error_handler([ErrorHandler::instance(), 'render']);
+        set_exception_handler([ExceptionHandler::instance(), 'render']);
     }
 
     public function run()
     {
-        //加载公共文件
-        require(APP_PATH . 'common/common.php');
-//        SPL Autoload
-        spl_autoload_register([$this, 'loadClass']);
-//        设置开发环境
-        $this->setReporting();
-//        检测敏感字符并删除(反引用一个引用字符串)
+//      检测敏感字符并删除(反引用一个引用字符串)
         $this->removeMagicQuotes();
-//        删除自定义全局变量
+//      删除自定义全局变量
         $this->unregisterGlobals();
-//        设置数据库信息
-        $this->setDbConfig();
-//        处理路由
-        return $this->route();
+//      处理路由
+        $view = $this->route();
+//      输出内容
+        $return_type = $this->config['return_type'];
+        if (!empty($view)) {
+            Response::instance()->$return_type($view);
+        }
     }
 
     /**
@@ -43,10 +62,10 @@ class Fastphp
     {
         if ($this->config['db']) {
             $db_config = $this->config['db'];
-            define('DB_HOST', $db_config['host']);
-            define('DB_NAME', $db_config['dbname']);
-            define('DB_USER', $db_config['username']);
-            define('DB_PASS', $db_config['password']);
+            defined('DB_HOST') or define('DB_HOST', $db_config['host']);
+            defined('DB_NAME') or define('DB_NAME', $db_config['dbname']);
+            defined('DB_USER') or define('DB_USER', $db_config['username']);
+            defined('DB_PASS') or define('DB_PASS', $db_config['password']);
         }
     }
 
@@ -56,13 +75,16 @@ class Fastphp
     public function route()
     {
         $request = Request::instance();
+        $request->init();
         $controller = sprintf('app\%s\controller\%s', $request->module, $request->controller);
 
         if (!class_exists($controller)) {
-            exit($request->controller . '控制器不存在');
+            the_print($request->controller . '控制器不存在');
+            return null;
         }
         if (!is_callable([$controller, $request->action])) {
-            exit($request->action . '方法不存在');
+            the_print($request->action . '方法不存在');
+             return null;
         }
         // 如果控制器和操作名存在，则实例化控制器，因为控制器对象里面
         // 还会用到控制器名和操作名，所以实例化的时候把他们俩的名称也
@@ -72,6 +94,7 @@ class Fastphp
         // 也可以像方法中传入参数，以下等同于：
         // $dispatch->$request->$this->getAction($param);
         $view = call_user_func_array(array($dispatch, $request->action), $request->get);
+
         return $view;
     }
 
@@ -115,6 +138,8 @@ class Fastphp
     // 自动加载类
     public function loadClass($className)
     {
+//        echo $className;
+//        echo "<br>";
         $classMap = $this->classMap();
         if (isset($classMap[$className])) {
             // 包含内核文件
@@ -122,17 +147,16 @@ class Fastphp
         } elseif (strpos($className, '\\') !== false) {
             // 包含应用（application目录）文件
             $file = APP_PATH . str_replace('\\', '/', $className) . '.php';
+//            echo $file;
+//            echo "<br>";
             if (!is_file($file)) {
                 return;
             }
         } else {
             return;
         }
-//        echo $className;
-//        echo "<br>";
-//        echo $file;
-//        echo "<br>";
-        include $file;
+
+        include_once $file;
         // 这里可以加入判断，如果名为$className的类、接口或者性状不存在，则在调试模式下抛出错误
     }
 
@@ -176,7 +200,7 @@ class Fastphp
             'fastphp\base\Model' => CORE_PATH . '/base/Model.php',
             'fastphp\base\View' => CORE_PATH . '/base/View.php',
             'fastphp\db\Db' => CORE_PATH . '/db/Db.php',
-            'fastphp\db\Sql' => CORE_PATH . '/db/Sql.php',
+            'fastphp\db\Query' => CORE_PATH . '/db/Query.php',
         ];
     }
 

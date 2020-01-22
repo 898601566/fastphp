@@ -16,12 +16,12 @@ class Config
                 $real_path = sprintf('%s%s%s%s', APP_PATH, 'config/', $file_path[0], '.php');
                 if (is_file($real_path)) {
                     if (empty(static::$file[$real_path])) {
-                        static::$file[$real_path] = require($real_path);
+                        static::$file[$real_path] = require_once($real_path);
                     }
                     $ret = static::$file[$real_path];
                     unset($file_path[0]);
                     foreach ($file_path as $key => $value) {
-                        if (!empty($ret[$value])) {
+                        if (isset($ret[$value])) {
                             $ret = $ret[$value];
                         }
                     }

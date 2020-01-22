@@ -21,8 +21,14 @@ class Request
     public $request;
     public $header;
     public $server;
+    public $host;
+    public $project_name;
 
     public function __construct()
+    {
+    }
+
+    public function init()
     {
         $this->url = '';
         $this->get = [];
@@ -32,6 +38,7 @@ class Request
         $this->action = $this->config['default_action'];
         $this->initServer();
         $this->initHeader();
+        $this->initHost();
         $this->param = [];
         $this->request = [];
         $url = $_SERVER['REQUEST_URI'];
@@ -53,7 +60,6 @@ class Request
         } else {
             $pattern = '';
         }
-        define('PROJECT_NAME', trim($pattern, '/'));
         return $url;
     }
 
@@ -99,6 +105,7 @@ class Request
     {
         //读取url "?"前面的部分
         $get_str = '';
+        $url_arr = '';
         if (strpos($url, '?') !== false) {
             $get_str = trim(strstr($url, '?'), '?');
             $url = strstr($url, '?', true);
@@ -120,6 +127,8 @@ class Request
 //            清除空值
             $url_arr = array_filter($url_arr);
             $value = array_shift($url_arr);
+//            //swoole去除favicon
+//            $value = $value == 'favicon' ? $this->module : $value;
             $this->module = $value ? $value : $this->module;
             $value = array_shift($url_arr);
             $this->controller = $value ? ucfirst($value) : $this->controller;
@@ -130,16 +139,14 @@ class Request
         $this->get = $this->formatGet($url_arr);
         $this->post = $_POST;
         $this->request = array_merge($this->get, $this->post);
-        define('HOST', $_SERVER['HTTP_HOST']);
-        define('MODULE', $this->module);
-        define('CONTROLLER', $this->controller);
-        define('ACTION', $this->action);
-        define('GET_STR', $get_str);
-        define('GET', $this->get);
-        define('POST', $this->post);
-        define('PARAM', $this->request);
-        define('REQUEST', $this->request);
-        define('HOST_URL', rtrim(sprintf('//%s/%s', HOST, PROJECT_NAME), '/'));
+    }
+
+    /**
+     * 初始化Server
+     */
+    public function initHost()
+    {
+        $this->host = rtrim(sprintf('//%s/%s', $_SERVER['HTTP_HOST'], Config::instance()->load('config.project_name')), '/');
     }
 
     /**
@@ -222,7 +229,7 @@ class Request
      */
     public function get($key = '', $default = null)
     {
-        $this->get[$key];
+        return isset($this->get[$key]) ? $this->get[$key] : $default;
     }
 
     /**
@@ -232,9 +239,7 @@ class Request
      */
     public function post($key = '', $default = null)
     {
-        $this->module = MODULE;
-        $this->controller = CONTROLLER;
-        $this->action = ACTION;
+        return isset($this->post[$key]) ? $this->post[$key] : $default;
     }
 
 }

@@ -54,18 +54,33 @@ class View
             $this->_variable[$key1] = $value1;
         }
         extract($this->_variable);
-
-        $html_content_file = sprintf('%sapp/%s/view/%s/%s.php', APP_PATH, MODULE, strtolower(CONTROLLER), $action_name);
+        $Request = Request::instance();
+        $html_content_file = sprintf('%sapp/%s/view/%s/%s.php', APP_PATH, $Request->module, strtolower($Request->controller), $action_name);
         ob_start();
         ob_implicit_flush(false);
         //判断视图文件是否存在
         if (is_file($html_content_file)) {
             include($html_content_file);
+            $html_content = ob_get_clean();
         } else {
-            echo "<h1>无法找到视图文件</h1>：$html_content_file";
+            $html_content = $action_name;
         }
-        $html_content = ob_get_clean();
         $view = $this->loadTemplate($html_content);
+//        $view = $this->setTagLib($view);
+        return $view;
+    }
+
+
+    public function setTagLib($view)
+    {
+//        (\|default="(.*)")?
+        $pattern = '/\{\$(.*)\}/';
+        preg_match_all($pattern, $view, $matches);
+        foreach ($matches[0] as $key => $value) {
+            $search = sprintf('{$%s}', $value);
+            $replace = $matches[1][$key];
+            $view = str_replace($search, $$replace, $view);
+        }
         return $view;
     }
 
@@ -78,8 +93,9 @@ class View
         if ($this->_load_template) {
             ob_start();
             ob_implicit_flush(false);
-            $default_template_file = sprintf('%sapp/%s/view/template.php', APP_PATH, MODULE);
-            $controller_template_file = sprintf('%sapp/%s/view/%s/template.php', APP_PATH, MODULE, strtolower(CONTROLLER));
+            $Request = Request::instance();
+            $default_template_file = sprintf('%sapp/%s/view/template.php', APP_PATH, $Request->module);
+            $controller_template_file = sprintf('%sapp/%s/view/%s/template.php', APP_PATH, $Request->module, strtolower($Request->controller));
 //      导入模板
             if (is_file($controller_template_file)) {
                 include($controller_template_file);

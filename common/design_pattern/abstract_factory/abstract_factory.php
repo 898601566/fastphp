@@ -1,13 +1,15 @@
 <?php
 
+namespace common\design_pattern\abstract_factory;
+
 abstract class Computer
 {
-    
+
 }
 
 abstract class Pad
 {
-    
+
 }
 
 class MacComputer extends Computer
@@ -15,7 +17,7 @@ class MacComputer extends Computer
 
     public function __toString()
     {
-        return __CLASS__."<br>";
+        return __CLASS__ . "<br>";
     }
 
 }
@@ -25,7 +27,7 @@ class WinComputer extends Computer
 
     public function __toString()
     {
-        return __CLASS__."<br>";
+        return __CLASS__ . "<br>";
     }
 
 }
@@ -35,7 +37,7 @@ class MacPad extends Pad
 
     public function __toString()
     {
-        return __CLASS__."<br>";
+        return __CLASS__ . "<br>";
     }
 
 }
@@ -45,7 +47,7 @@ class WinPad extends Pad
 
     public function __toString()
     {
-        return __CLASS__."<br>";
+        return __CLASS__ . "<br>";
     }
 
 }
