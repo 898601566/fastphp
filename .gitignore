@@ -3,7 +3,6 @@
 !.vscode/tasks.json
 !.vscode/launch.json
 !.vscode/extensions.json
-
 .composer.lock
 .idea
 vendor
@@ -19,4 +18,5 @@ nbdist/
 runtime
 config/app.php
 config/database.php
+storage/logs/*
 
