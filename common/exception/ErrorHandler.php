@@ -32,15 +32,13 @@ class ErrorHandler
      */
     public function render($errno, $errstr, $errfile, $errline)
     {
-
         ob_start();
         the_print("错误编号errno: $errno");
         the_print("错误信息errstr: $errstr", 0);
         the_print("出错文件errfile: $errfile", 0);
         the_print("出错行号errline: $errline", 0);
         $html_content = ob_get_clean();
-        $html = View::instance()->loadTemplate($html_content);
+        $html = View::instance()->errorPage(Request::instance()->host, $html_content, 999);
         return Response::instance()->html($html);
-//        exit;
     }
 }

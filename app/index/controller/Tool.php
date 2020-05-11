@@ -32,11 +32,17 @@ class Tool extends Controller
         $raw_str = urldecode($encode);
         $print_arr = [];
         $raw_arr = [];
+        $url = '';
         if ($raw_str) {
             $raw_arr = explode('&', $raw_str);
             //参数是数组的
             $arr_name_map_value = [];
             foreach ($raw_arr as $key => $value) {
+                //找到问号,除去url
+                if (!empty($value) && strpos($value, '?') !== false) {
+                    list($url, $value) = explode('?', $value);
+                    $raw_arr[$key] = $value;
+                }
                 //祛除空数值的参数名
                 if (!empty($value) && $value[strlen($value) - 1] === "=") {
                     unset($raw_arr[$key]);
@@ -68,7 +74,7 @@ class Tool extends Controller
             }
         }
         $raw_str = implode('&', $raw_arr);
-        $this->assign('raw_str', $raw_str);
+        $this->assign('raw_str', !empty($url) ? sprintf("%s?%s", $url, $raw_str) : $raw_str);
         $this->assign('encode', $encode);
         $this->assign('print_arr', $print_arr);
         $html = $this->render();

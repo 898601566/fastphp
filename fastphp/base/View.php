@@ -1,4 +1,4 @@
-<?php
+<?php /** @noinspection ALL */
 
 namespace fastphp\base;
 
@@ -106,5 +106,22 @@ class View
             return $view;
         }
         return $html_content;
+    }
+
+    /**
+     * 加载模板
+     * @param $html_content
+     * @return false|string
+     */
+    public function errorPage($url, $msg, $wait)
+    {
+        ob_start();
+        ob_implicit_flush(false);
+        $Request = Request::instance();
+        $default_template_file = sprintf('%sapp/index/view/404.php', APP_PATH);
+//      导入模板
+        include($default_template_file);
+        $view = ob_get_clean();
+        return $view;
     }
 }

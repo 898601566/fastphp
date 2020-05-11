@@ -1,7 +1,8 @@
-<?php
+<?php /** @noinspection PhpIncludeInspection */
 
 namespace fastphp;
 
+use common\exception\BaseException;
 use common\exception\ExceptionHandler;
 use common\exception\ErrorHandler;
 use fastphp\base\Config;
@@ -20,7 +21,7 @@ class Fastphp
 //        设置核心目录
         defined('CORE_PATH') or define('CORE_PATH', __DIR__);
 //        设置应用目录
-        defined('APP_PATH') or define('APP_PATH', __DIR__.'/../');
+        defined('APP_PATH') or define('APP_PATH', __DIR__ . '/../');
         //composer加载类
         require_once(APP_PATH . 'vendor/autoload.php');
         //加载公共文件
@@ -36,7 +37,7 @@ class Fastphp
 //        设置数据库信息
         $this->setDbConfig();
 //        设置异常处理
-        set_error_handler([ErrorHandler::instance(), 'render']);
+        set_error_handler([ExceptionHandler::instance(), 'render']);
         set_exception_handler([ExceptionHandler::instance(), 'render']);
     }
 
@@ -77,14 +78,18 @@ class Fastphp
         $request = Request::instance();
         $request->init();
         $controller = sprintf('app\%s\controller\%s', $request->module, $request->controller);
-
+        $module = sprintf('%s/app/%s', APP_PATH, $request->module);
+        if (!is_dir($module)) {
+            BaseException::instance()->throwException($request->controller . '模块不存在');
+            return null;
+        }
         if (!class_exists($controller)) {
-            the_print($request->controller . '控制器不存在');
+            BaseException::instance()->throwException($request->controller . '控制器不存在');
             return null;
         }
         if (!is_callable([$controller, $request->action])) {
-            the_print($request->action . '方法不存在');
-             return null;
+            BaseException::instance()->throwException($request->action . '方法不存在');
+            return null;
         }
         // 如果控制器和操作名存在，则实例化控制器，因为控制器对象里面
         // 还会用到控制器名和操作名，所以实例化的时候把他们俩的名称也

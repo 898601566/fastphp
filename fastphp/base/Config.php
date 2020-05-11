@@ -7,6 +7,10 @@ class Config
     use InstanceTrait;
     static $file = [];
 
+    /**
+     * @param $name
+     * @return array|mixed
+     */
     public function load($name)
     {
         $ret = [];

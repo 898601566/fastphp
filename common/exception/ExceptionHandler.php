@@ -44,7 +44,7 @@ class ExceptionHandler
 
         $log = $this->recordErrorLog($e, Logger::NOTICE);
         if (Config::instance()->load('config.app_debug')) {
-            $this->printException($e,$log);
+            $this->printException($e, $log);
             return true;
         }
         $request = Request::instance();
@@ -67,11 +67,7 @@ class ExceptionHandler
      */
     private function printException(\Throwable $e, $log)
     {
-        ob_start();
-        the_print($e->getMessage(), 0);
-        the_print($log, 0);
-        $html_content = ob_get_clean();
-        $html = View::instance()->loadTemplate($html_content);
+        $html = View::instance()->errorPage(Request::instance()->host, $log, 100);
         return Response::instance()->html($html);
     }
 
@@ -81,13 +77,15 @@ class ExceptionHandler
      */
     private function recordErrorLog(\Throwable $e, $level)
     {
-        $log = $e->getMessage() . "\n";
+        $log = sprintf("<p style='font-size: 36px;'>%s</p>",  $e->getMessage());
+        $log .= sprintf("<p style='font-size: 20px;'>%s (%s) %s</p>", $e->getFile(), $e->getLine(), "\n<br>");
         $trace = $e->getTrace();
         foreach ($trace as $key => $value) {
             if (!empty($value['file']) && !empty($value['line'])) {
-                $log .= sprintf("%s (%s) %s", $value['file'], $value['line'], "\n<br>");
+                $log .= sprintf("<p style='font-size: 20px;'>%s (%s) %s</p>", $value['file'], $value['line'], "\n");
             }
         }
+//        sdump($log,$trace);
         $Logger = new Logger('Exception');
         $Logger->pushHandler(new StreamHandler(APP_PATH . 'storage/logs/app.log', $level));
         $Logger->error($log);

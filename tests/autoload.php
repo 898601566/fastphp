@@ -7,6 +7,9 @@
 
 define("ROOT_PATH", dirname(__DIR__) . "/");
 
+/**
+ * @param $class
+ */
 function __autoload($class)
 {
     $file = $class . '.php';

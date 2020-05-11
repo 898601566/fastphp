@@ -24,31 +24,31 @@
 <div class="col-md-3">
     <ul>
         <li><b>创建型模式-单工厂建原抽</b></li>
-        <li><a href='?module=mode/singleton/index'>单例</a></li>
-        <li><a href='?module=mode/factory_method/index'>工厂方法</a></li>
-        <li><a href='?module=mode/builder/index'>建造者</a></li>
-        <li><a href='?module=mode/prototype/index'>原型</a></li>
-        <li><a href='?module=mode/abstract_factory/index'>抽象工厂</a></li>
+        <li><a href='<?php echo url('mode/singleton/index') ?>'>单例</a></li>
+        <li><a href='<?php echo url('mode/factory_method/index') ?>'>工厂方法</a></li>
+        <li><a href='<?php echo url('mode/builder/index') ?>'>建造者</a></li>
+        <li><a href='<?php echo url('mode/prototype/index') ?>'>原型</a></li>
+        <li><a href='<?php echo url('mode/abstract_factory/index') ?>'>抽象工厂</a></li>
         <li><b>结构型模式-代修桥适合享元门</b></li>
-        <li><a href='?module=mode/adapter/index'>适配器</a></li>
-        <li><a href='?module=mode/bridge/index'>桥接</a></li>
-        <li><a href='?module=mode/composite/index'>合成</a></li>
-        <li><a href='?module=mode/decorator/index'>修饰</a></li>
-        <li><a href='?module=mode/facade/index'>门面</a></li>
-        <li><a href='?module=mode/flyweight/index'>享元</a></li>
-        <li><a href='?module=mode/proxy/index'>代理</a></li>
+        <li><a href='<?php echo url('mode/adapter/index') ?>'>适配器</a></li>
+        <li><a href='<?php echo url('mode/bridge/index') ?>'>桥接</a></li>
+        <li><a href='<?php echo url('mode/composite/index') ?>'>合成</a></li>
+        <li><a href='<?php echo url('mode/decorator/index') ?>'>修饰</a></li>
+        <li><a href='<?php echo url('mode/facade/index') ?>'>门面</a></li>
+        <li><a href='<?php echo url('mode/flyweight/index') ?>'>享元</a></li>
+        <li><a href='<?php echo url('mode/proxy/index') ?>'>代理</a></li>
         <li><b>行为型模式-策模访叠被,责观命中状翻</b></li>
-        <li><a href='?module=mode/responsibility_chain/index'>责任链</a></li>
-        <li><a href='?module=mode/command/index'>命令</a></li>
-        <li><a href='?module=mode/interpreter/index'>翻译者</a></li>
-        <li><a href='?module=mode/iteration/index'>迭代</a></li>
-        <li><a href='?module=mode/mediator/index'>中介者</a></li>
-        <li><a href='?module=mode/memento/index'>备忘录</a></li>
-        <li><a href='?module=mode/observer/index'>观察者</a></li>
-        <li><a href='?module=mode/state/index'>状态</a></li>
-        <li><a href='?module=mode/strategy/index'>策略</a></li>
-        <li><a href='?module=mode/template_method/index'>模板</a></li>
-        <li><a href='?module=mode/visitor/index'>访问者</a></li>
+        <li><a href='<?php echo url('mode/responsibility_chain/index') ?>'>责任链</a></li>
+        <li><a href='<?php echo url('mode/command/index') ?>'>命令</a></li>
+        <li><a href='<?php echo url('mode/interpreter/index') ?>'>翻译者</a></li>
+        <li><a href='<?php echo url('mode/iteration/index') ?>'>迭代</a></li>
+        <li><a href='<?php echo url('mode/mediator/index') ?>'>中介者</a></li>
+        <li><a href='<?php echo url('mode/memento/index') ?>'>备忘录</a></li>
+        <li><a href='<?php echo url('mode/observer/index') ?>'>观察者</a></li>
+        <li><a href='<?php echo url('mode/state/index') ?>'>状态</a></li>
+        <li><a href='<?php echo url('mode/strategy/index') ?>'>策略</a></li>
+        <li><a href='<?php echo url('mode/template_method/index') ?>'>模板</a></li>
+        <li><a href='<?php echo url('mode/visitor/index') ?>'>访问者</a></li>
     </ul>
 </div>
 <div class="col-md-3">
