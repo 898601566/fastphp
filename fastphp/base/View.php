@@ -5,6 +5,7 @@ namespace fastphp\base;
 class View
 {
     use InstanceTrait;
+
     protected $_controller = null;
     protected $_action = null;
     protected $_variable = [];

@@ -18,6 +18,7 @@ use fastphp\db\Query;
  * @method Query cache 缓存
  * @method Query join 连接
  * @method Query field 字段
+ * @method Query delete 字段
  */
 class Model implements \ArrayAccess
 {

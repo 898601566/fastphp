@@ -22,7 +22,7 @@ class Query
     public function init()
     {
         $this->filter = '';
-        $this->param = array();
+        $this->bind = array();
         $this->field = "*";
     }
 
@@ -33,12 +33,12 @@ class Query
     private $last_sql = '';
     // WHERE和ORDER拼装后的条件
     private $filter = '';
-    // Pdo bindParam()绑定的参数集合
-    private $param = array();
+    private $bind = array();
     private $field = "*";
     private $model;
 
     /**
+     * 设置where条件
      * @param $where
      * @param string $method
      * @param string $value
@@ -53,12 +53,12 @@ class Query
             if (is_array($where)) {
                 foreach ($where as $condition) {
                     $bind_key = str_replace('.', '__', ":$condition[0]");
-                    $this->whereBind("$condition[0] $condition[1] $bind_key", ["$bind_key" => $condition[2]]);
+                    $this->whereSplicce("$condition[0] $condition[1] $bind_key", ["$bind_key" => $condition[2]]);
                 }
             } else {
                 if (!empty($method) && !empty($value)) {
                     $bind_key = str_replace('.', '__', ":$value");
-                    $this->whereBind("$where $method $bind_key", ["$bind_key" => $value]);
+                    $this->whereSplicce("$where $method $bind_key", ["$bind_key" => $value]);
                 } else {
                     $this->filter .= $where;
                 }
@@ -67,26 +67,50 @@ class Query
         return $this;
     }
 
-    protected function whereBind($wherestr, $param = array())
+    /**拼接where
+     * @param $where_str
+     * @param array $bind
+     * @return $this
+     */
+    protected function whereSplicce($where_str, $bind = array())
     {
-        if ($wherestr) {
+        if ($where_str) {
             if (trim($this->filter) == 'WHERE') {
-                $this->filter .= "$wherestr";
+                $this->filter .= "$where_str";
             } else {
-                $this->filter .= " AND $wherestr";
+                $this->filter .= " AND $where_str";
             }
-            $this->param = array_merge($this->param, $param);
+            $this->addBind($bind);
         }
         return $this;
     }
 
+    /**
+     *
+     * @param $wherestr
+     * @param array $bind
+     * @return $this
+     */
+    protected function addBind($bind = array(), $prefix = '')
+    {
+        $prefix = $prefix ? "{$prefix}_" : $prefix;
+        foreach ($bind as $key => $value) {
+            $this->bind["{$prefix}{$key}"] = $value;
+        }
+        return $this;
+    }
 
     public function field($field = [])
     {
         if (is_array($field)) {
             $this->field = "";
             foreach ($field as $key => $value) {
-                $this->field .= is_numeric($key) ? $value : "$key $value,";
+                $key = is_int($key) ? $value : $key;
+                if (!empty($this->field)) {
+                    $this->field .= ",$key as $value";
+                } else {
+                    $this->field .= "$key as $value";
+                }
             }
         }
         if (is_string($field)) {
@@ -125,7 +149,7 @@ class Query
     {
         $sql = sprintf('select %s from `%s` %s', $this->field, $this->table, $this->filter);
         $sttmnt = Db::instance()->prepare($sql);
-        $sttmnt = $this->formatParam($sttmnt, $this->param);
+        $sttmnt = $this->formatBind($sttmnt, $this->bind);
         $sttmnt->execute();
         $res = $sttmnt->fetchAll();
         $this->clear();
@@ -148,6 +172,13 @@ class Query
         return $this->fetch();
     }
 
+
+    public function count($field = '*')
+    {
+        $one = $this->field([count($field) => 'count'])->fetch();
+        return !empty($one) ? $one['count'] : 0;
+    }
+
     /**
      *  查询数据列表
      */
@@ -155,7 +186,7 @@ class Query
     {
         $sql = sprintf('select %s from `%s` %s', $this->field, $this->table, $this->filter);
         $sttmnt = Db::instance()->prepare($sql);
-        $sttmnt = $this->formatParam($sttmnt, $this->param);
+        $sttmnt = $this->formatBind($sttmnt, $this->bind);
         $sttmnt->execute();
         $res = $sttmnt->fetch();
         $model = $this->model->resultSet($res);
@@ -168,32 +199,36 @@ class Query
      */
     public function clear()
     {
-//        unset($this->filter, $this->param, $this->field);
+//        unset($this->filter, $this->bind, $this->field);
         $this->filter = '';
-        $this->param = array();
+        $this->bind = array();
         $this->field = "*";
     }
 
     /**
      * 占位符绑定具体的变量值
      * @param \PDOStatement $sttmnt 要绑定的PDOStatement对象
-     * @param array $params 参数，有三种类型：
-     * 1）如果SQL语句用问号?占位符，那么$params应该为
+     * @param array $binds 参数，有三种类型：
+     * 1）如果SQL语句用问号?占位符，那么$binds应该为
      *    [$a, $b, $c]
-     * 2）如果SQL语句用冒号:占位符，那么$params应该为
+     * 2）如果SQL语句用冒号:占位符，那么$binds应该为
      *    ['a' => $a, 'b' => $b, 'c' => $c]
      *    或者
      *    [':a' => $a, ':b' => $b, ':c' => $c]
      * @return \PDOStatement
      */
-    public function formatParam(\PDOStatement $sttmnt, $params = array())
+    public function formatBind(\PDOStatement $sttmnt, $binds = array())
     {
-        foreach ($params as $param => $value) {
-            $param = is_int($param) ? $param + 1 : ':' . trim($param, ':');
-            $sttmnt->bindValue($param, $value);
-            $params[$param] = "'$value'";
+        if (empty($binds)) {
+            $binds = $this->bind;
         }
-        $this->last_sql = strtr($sttmnt->queryString, $params);
+
+        foreach ($binds as $bind => $value) {
+            $bind = is_int($bind) ? $bind + 1 : ':' . trim($bind, ':');
+            $sttmnt->bindValue($bind, $value);
+            $binds[$bind] = "'$value'";
+        }
+        $this->last_sql = strtr($sttmnt->queryString, $binds);
         return $sttmnt;
     }
 
@@ -211,8 +246,8 @@ class Query
     {
         $sql = sprintf('insert into `%s` %s', $this->table, $this->formatInsert($data));
         $sttmnt = db::instance()->prepare($sql);
-//        $sttmnt = $this->formatParam($sttmnt, $this->param);
-        $sttmnt = $this->formatParam($sttmnt, $data);
+        $this->addBind($data, 'add');
+        $sttmnt = $this->formatBind($sttmnt);
         $this->clear();
         if ($sttmnt->execute()) {
             return db::instance()->lastInsertId();
@@ -242,7 +277,8 @@ class Query
         }
         $sql = sprintf('update `%s` set %s %s', $this->table, $this->formatUpdate($data), $this->filter);
         $sttmnt = db::instance()->prepare($sql);
-        $sttmnt = $this->formatParam($sttmnt, $this->param);
+        $this->addBind($data, 'update');
+        $sttmnt = $this->formatBind($sttmnt);
         $sttmnt->execute();
         $this->clear();
         return $sttmnt->rowCount();
@@ -255,14 +291,14 @@ class Query
     private function formatInsert(array $data)
     {
         $field_arr = [];
-        $param_name_arr = [];
+        $bind_name_arr = [];
         foreach ($data as $key => $value) {
             $field_arr[] = sprintf('`%s`', $key);
-            $param_name_arr[] = sprintf(':%s', $key);
+            $bind_name_arr[] = sprintf(':add_%s', $key);
         }
         $field = implode(',', $field_arr);
-        $param_name = implode(',', $param_name_arr);
-        $ret = sprintf('( %s ) values ( %s )', $field, $param_name);
+        $bind_name = implode(',', $bind_name_arr);
+        $ret = sprintf('( %s ) values ( %s )', $field, $bind_name);
         return $ret;
     }
 
@@ -275,7 +311,7 @@ class Query
     {
         $field_arr = [];
         foreach ($data as $key => $value) {
-            $field_arr[] = sprintf(' `%s` = "%s" ', $key, $value);
+            $field_arr[] = sprintf(' `%s` = :update_%s ', $key, $key);
         }
         $field = implode(',', $field_arr);
         return $field;
@@ -290,7 +326,8 @@ class Query
     {
         $sql = sprintf("delete from `%s` where `%s` = :%s", $this->table, $this->primary, $this->primary);
         $sttmnt = Db::instance()->prepare($sql);
-        $sttmnt = $this->formatParam($sttmnt, [$this->primary => $id]);
+        $this->addBind([$this->primary => $id]);
+        $sttmnt = $this->formatBind($sttmnt);
         $sttmnt->execute();
         $this->clear();
         return $sttmnt->rowCount();

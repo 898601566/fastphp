@@ -18,20 +18,12 @@ class Itemt extends Controller
         } else {
             // 查询所有内容，并按倒序排列输出
             // where()方法可不传入参数，或者省略
-            $items = (new Item())->where()->order(['id DESC'])->fetchAll();
+            $items = (new Item())->field(["item_name","id"])->order(['id DESC'])->fetchAll();
         }
-        sdump($items);
         $this->assign('title', '全部条目');
         $this->assign('keyword', $keyword);
         $this->assign('items', $items);
         $view = $this->render();
-//        header("Content-Type:application/json; charset=utf-8;");
-//        header("X-Powered-By:PHP/18.0.12");
-//        return json_encode([
-//            'aa'=>1,
-//            'bb'=>2,
-//            'cc'=>3,
-//        ]);
         return $view;
     }
 
@@ -39,7 +31,7 @@ class Itemt extends Controller
     public function detail($id)
     {
         // 通过?占位符传入$id参数
-        $item = (new Item())->where(["id = ?"], [$id])->fetch();
+        $item = (new Item())->where('id', '=', $id)->fetch();
 
         $this->assign('title', '条目详情');
         $this->assign('item', $item);
@@ -65,9 +57,7 @@ class Itemt extends Controller
         $item = array();
         if ($id) {
             // 通过名称占位符传入参数
-            $item = (new Item())->where([
-                ['item.id', '=', $id]
-            ])->fetch();
+            $item = (new Item())->where('item.id', '=', $id)->fetch();
         }
         $this->assign('title', '管理条目');
         $this->assign('item', $item);
@@ -79,7 +69,7 @@ class Itemt extends Controller
     public function update()
     {
         $data = array('id' => $_POST['id'], 'item_name' => $_POST['value']);
-        $count = (new Item)->where(['id = :id'], [':id' => $data['id']])->update($data);
+        $count = (new Item)->where('item.id', '=', $_POST['id'])->update($data);
         $this->assign('title', '修改成功');
         $this->assign('count', $count);
         $view = $this->render();
