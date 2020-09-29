@@ -7,11 +7,34 @@ use fastphp\base\InstanceTrait;
 class PdoExample
 {
     use InstanceTrait;
+
     public function run()
     {
-        echo "<pre>";
+        $a = boolval(0);
+        ++$a;
+        sdump($a);
         $dsn = "mysql:host=mysql;dbname=fastphp;charset=utf8mb4";
-        $username = "root";
+        $username='root';
+        $password='Ro225851';
+        $pdo_config=[
+            \PDO::ATTR_DEFAULT_FETCH_MODE=>\PDO::FETCH_ASSOC
+        ];
+        $pdo_object = new \PDO($dsn,$username,$password,$pdo_config);
+        $sql = 'select * from item where id =:id';
+        $statement_obj = $pdo_object->prepare($sql);
+        $statement_obj->bindValue(":id",1);
+        $res = $statement_obj->execute();
+        if ($res) {
+            sdump($statement_obj->fetchAll());
+        } else {
+            sdump($statement_obj->errorInfo());
+        }
+    }
+    public function run2()
+    {
+        echo '<pre>';
+        $dsn = "mysql:host=mysql;dbname=fastphp;charset=utf8mb4";
+        $username = " root";
         $password = 'Ro225851';
         $pdo_config = [\PDO::ATTR_DEFAULT_FETCH_MODE => \PDO::FETCH_ASSOC];
         $pdo_object = new \PDO($dsn, $username, $password, $pdo_config);

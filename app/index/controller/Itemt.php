@@ -1,29 +1,26 @@
 <?php
 
-namespace app\controller;
+namespace app\index\controller;
 
+use app\index\model\Item;
 use fastphp\base\Controller;
-use app\models\Item;
 
-class ItemController extends Controller
+class Itemt extends Controller
 {
 
     // 首页方法，测试框架自定义DB查询
     public function index()
     {
-        echo "11";exit;
         $keyword = isset($_GET['keyword']) ? $_GET['keyword'] : '';
 
-        if ($keyword)
-        {
+        if ($keyword) {
             $items = (new Item())->search($keyword);
-        }
-        else
-        {
+        } else {
             // 查询所有内容，并按倒序排列输出
             // where()方法可不传入参数，或者省略
-            $items = (new Item)->where()->order(['id DESC'])->fetchAll();
+            $items = (new Item())->where()->order(['id DESC'])->fetchAll();
         }
+        sdump($items);
         $this->assign('title', '全部条目');
         $this->assign('keyword', $keyword);
         $this->assign('items', $items);
@@ -66,10 +63,11 @@ class ItemController extends Controller
     public function manage($id = 0)
     {
         $item = array();
-        if ($id)
-        {
+        if ($id) {
             // 通过名称占位符传入参数
-            $item = (new Item())->where(["id = :id"], [':id' => $id])->fetch();
+            $item = (new Item())->where([
+                ['item.id', '=', $id]
+            ])->fetch();
         }
         $this->assign('title', '管理条目');
         $this->assign('item', $item);

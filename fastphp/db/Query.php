@@ -30,6 +30,7 @@ class Query
     protected $table;
     // 数据库主键
     protected $primary = 'id';
+    private $last_sql = '';
     // WHERE和ORDER拼装后的条件
     private $filter = '';
     // Pdo bindParam()绑定的参数集合
@@ -38,26 +39,47 @@ class Query
     private $model;
 
     /**
-     * 查询条件拼接，使用方式：
-     * $this->where(['id = 1','and title="Web"', ...])->fetch();
-     * 为防止注入，建议通过$param方式传入参数：
-     * $this->where(['id = :id'], [':id' => $id])->fetch();
-     * @param array $where 条件
-     * @return $this 当前对象
+     * @param $where
+     * @param string $method
+     * @param string $value
+     * @return $this
      */
-    public function where($where = array(), $param = array())
+    public function where($where, $method = '', $value = '')
     {
         if ($where) {
             if (strpos($this->filter, 'WHERE') == false) {
                 $this->filter .= ' WHERE ';
             }
-
-            $this->filter .= implode(' AND ', $where);
-
-            $this->param = $param;
+            if (is_array($where)) {
+                foreach ($where as $condition) {
+                    $bind_key = str_replace('.', '__', ":$condition[0]");
+                    $this->whereBind("$condition[0] $condition[1] $bind_key", ["$bind_key" => $condition[2]]);
+                }
+            } else {
+                if (!empty($method) && !empty($value)) {
+                    $bind_key = str_replace('.', '__', ":$value");
+                    $this->whereBind("$where $method $bind_key", ["$bind_key" => $value]);
+                } else {
+                    $this->filter .= $where;
+                }
+            }
         }
         return $this;
     }
+
+    protected function whereBind($wherestr, $param = array())
+    {
+        if ($wherestr) {
+            if (trim($this->filter) == 'WHERE') {
+                $this->filter .= "$wherestr";
+            } else {
+                $this->filter .= " AND $wherestr";
+            }
+            $this->param = array_merge($this->param, $param);
+        }
+        return $this;
+    }
+
 
     public function field($field = [])
     {
@@ -154,7 +176,7 @@ class Query
 
     /**
      * 占位符绑定具体的变量值
-     * @param PDOStatement $sttmnt 要绑定的PDOStatement对象
+     * @param \PDOStatement $sttmnt 要绑定的PDOStatement对象
      * @param array $params 参数，有三种类型：
      * 1）如果SQL语句用问号?占位符，那么$params应该为
      *    [$a, $b, $c]
@@ -162,15 +184,23 @@ class Query
      *    ['a' => $a, 'b' => $b, 'c' => $c]
      *    或者
      *    [':a' => $a, ':b' => $b, ':c' => $c]
-     * @return PDOStatement
+     * @return \PDOStatement
      */
-    public function formatParam(PDOStatement $sttmnt, $params = array())
+    public function formatParam(\PDOStatement $sttmnt, $params = array())
     {
         foreach ($params as $param => $value) {
             $param = is_int($param) ? $param + 1 : ':' . trim($param, ':');
-            $sttmnt->bindParam($param, $value);
+            $sttmnt->bindValue($param, $value);
+            $params[$param] = "'$value'";
         }
+        $this->last_sql = strtr($sttmnt->queryString, $params);
         return $sttmnt;
+    }
+
+    public function getLastSql()
+    {
+
+        return $this->last_sql;
     }
 
     /**
@@ -212,7 +242,6 @@ class Query
         }
         $sql = sprintf('update `%s` set %s %s', $this->table, $this->formatUpdate($data), $this->filter);
         $sttmnt = db::instance()->prepare($sql);
-//        $sttmnt = $this->formatParam($sttmnt, $data);
         $sttmnt = $this->formatParam($sttmnt, $this->param);
         $sttmnt->execute();
         $this->clear();
@@ -223,7 +252,7 @@ class Query
      * 将数组转换成插入格式的sql语句
      * @param Array $data
      */
-    private function formatInsert(Array $data)
+    private function formatInsert(array $data)
     {
         $field_arr = [];
         $param_name_arr = [];
@@ -246,7 +275,7 @@ class Query
     {
         $field_arr = [];
         foreach ($data as $key => $value) {
-            $field_arr[] = sprintf(' `%s` = %s ', $key, $value);
+            $field_arr[] = sprintf(' `%s` = "%s" ', $key, $value);
         }
         $field = implode(',', $field_arr);
         return $field;
