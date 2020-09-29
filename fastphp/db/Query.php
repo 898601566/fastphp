@@ -21,7 +21,7 @@ class Query
 
     public function init()
     {
-        $this->filter = '';
+        $this->where_str = '';
         $this->bind = array();
         $this->field = "*";
     }
@@ -31,8 +31,12 @@ class Query
     // 数据库主键
     protected $primary = 'id';
     private $last_sql = '';
+    private $source_sql = '';
     // WHERE和ORDER拼装后的条件
-    private $filter = '';
+    private $where_str = '';
+    private $order_str = '';
+    private $limit_str = '';
+    private $group_str = '';
     private $bind = array();
     private $field = "*";
     private $model;
@@ -47,20 +51,22 @@ class Query
     public function where($where, $method = '', $value = '')
     {
         if ($where) {
-            if (strpos($this->filter, 'WHERE') == false) {
-                $this->filter .= ' WHERE ';
+            if (strpos($this->where_str, 'WHERE') == false) {
+                $this->where_str .= ' WHERE ';
             }
             if (is_array($where)) {
                 foreach ($where as $condition) {
                     $bind_key = str_replace('.', '__', ":$condition[0]");
+                    $bind_key = str_replace('%', '_', $bind_key);
                     $this->whereSplicce("$condition[0] $condition[1] $bind_key", ["$bind_key" => $condition[2]]);
                 }
             } else {
                 if (!empty($method) && !empty($value)) {
-                    $bind_key = str_replace('.', '__', ":$value");
+                    $bind_key = str_replace('.', '__', ":$where");
+                    $bind_key = str_replace('%', '_', $bind_key);
                     $this->whereSplicce("$where $method $bind_key", ["$bind_key" => $value]);
                 } else {
-                    $this->filter .= $where;
+                    $this->where_str .= $where;
                 }
             }
         }
@@ -75,10 +81,10 @@ class Query
     protected function whereSplicce($where_str, $bind = array())
     {
         if ($where_str) {
-            if (trim($this->filter) == 'WHERE') {
-                $this->filter .= "$where_str";
+            if (trim($this->where_str) == 'WHERE') {
+                $this->where_str .= "$where_str";
             } else {
-                $this->filter .= " AND $where_str";
+                $this->where_str .= " AND $where_str";
             }
             $this->addBind($bind);
         }
@@ -100,6 +106,11 @@ class Query
         return $this;
     }
 
+    /**
+     * 绑定field
+     * @param $field 支持key-value的数组或原生字符串
+     * @return $this
+     */
     public function field($field = [])
     {
         if (is_array($field)) {
@@ -121,19 +132,36 @@ class Query
 
     /**
      * 拼装排序条件，使用方式：
-     *
      * $this->order(['id DESC', 'title ASC', ...])->fetch();
-     *
      * @param array $order 排序条件
      * @return $this
      */
     public function order($order = array())
     {
         if ($order) {
-            $this->filter .= ' ORDER BY ';
-            $this->filter .= implode(',', $order);
+            $this->order_str .= ' ORDER BY ';
+            $this->order_str .= implode(',', $order);
         }
 
+        return $this;
+    }
+
+    /**
+     * 分页
+     * @param int $page
+     * @param int $limit
+     * @return $this
+     */
+    public function limit($page = 0, $limit = 20)
+    {
+        if (!empty($page)) {
+            $page = $page - 1;
+            $page = $page * $limit;
+            $this->limit_str .= " LIMIT {$page},$limit ";
+        } else {
+
+            $this->limit_str .= " LIMIT $limit ";
+        }
         return $this;
     }
 
@@ -143,11 +171,22 @@ class Query
     }
 
     /**
+     * 组合查询SQl
+     * @return string
+     */
+    public function composeSql()
+    {
+        $this->where_str .= $this->order_str . $this->limit_str;
+        $sql = sprintf('select %s from `%s` %s', $this->field, $this->table, $this->where_str);
+        return $sql;
+    }
+
+    /**
      *  查询数据列表
      */
     public function fetchAll()
     {
-        $sql = sprintf('select %s from `%s` %s', $this->field, $this->table, $this->filter);
+        $sql = $this->composeSql();
         $sttmnt = Db::instance()->prepare($sql);
         $sttmnt = $this->formatBind($sttmnt, $this->bind);
         $sttmnt->execute();
@@ -184,14 +223,13 @@ class Query
      */
     public function fetch()
     {
-        $sql = sprintf('select %s from `%s` %s', $this->field, $this->table, $this->filter);
+        $sql = $this->composeSql();
         $sttmnt = Db::instance()->prepare($sql);
         $sttmnt = $this->formatBind($sttmnt, $this->bind);
         $sttmnt->execute();
         $res = $sttmnt->fetch();
-        $model = $this->model->resultSet($res);
         $this->clear();
-        return $model;
+        return $res;
     }
 
     /**
@@ -199,8 +237,8 @@ class Query
      */
     public function clear()
     {
-//        unset($this->filter, $this->bind, $this->field);
-        $this->filter = '';
+//        unset($this->where_str, $this->bind, $this->field);
+        $this->where_str = '';
         $this->bind = array();
         $this->field = "*";
     }
@@ -229,6 +267,10 @@ class Query
             $binds[$bind] = "'$value'";
         }
         $this->last_sql = strtr($sttmnt->queryString, $binds);
+        $this->source_sql = [
+            $sttmnt->queryString,
+            $this->bind
+        ];
         return $sttmnt;
     }
 
@@ -236,6 +278,12 @@ class Query
     {
 
         return $this->last_sql;
+    }
+
+    public function getSourceSql()
+    {
+
+        return $this->source_sql;
     }
 
     /**
@@ -275,7 +323,7 @@ class Query
         if (!empty($where)) {
             $this->where($where);
         }
-        $sql = sprintf('update `%s` set %s %s', $this->table, $this->formatUpdate($data), $this->filter);
+        $sql = sprintf('update `%s` set %s %s', $this->table, $this->formatUpdate($data), $this->where_str);
         $sttmnt = db::instance()->prepare($sql);
         $this->addBind($data, 'update');
         $sttmnt = $this->formatBind($sttmnt);

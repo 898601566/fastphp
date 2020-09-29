@@ -31,12 +31,8 @@ class Item extends Model
      */
     public function search($keyword)
     {
-        $sql = "select * from `$this->table` where `item_name` like :keyword";
-        $sth = Db::instance()->prepare($sql);
-        $sth = $this->formatParam($sth, [':keyword' => "%$keyword%"]);
-        $sth->execute();
-
-        return $sth->fetchAll();
+        $res =  $this->where('item_name',"like","%{$keyword}%")->select();
+        return $res;
     }
 
 }
