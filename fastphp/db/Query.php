@@ -263,13 +263,7 @@ class Query
     /**
      * 占位符绑定具体的变量值
      * @param \PDOStatement $sttmnt 要绑定的PDOStatement对象
-     * @param array $binds 参数，有三种类型：
-     * 1）如果SQL语句用问号?占位符，那么$binds应该为
-     *    [$a, $b, $c]
-     * 2）如果SQL语句用冒号:占位符，那么$binds应该为
-     *    ['a' => $a, 'b' => $b, 'c' => $c]
-     *    或者
-     *    [':a' => $a, ':b' => $b, ':c' => $c]
+     * @param array $binds 参数
      * @return \PDOStatement
      */
     public function formatBind(\PDOStatement $sttmnt, $binds = array())
