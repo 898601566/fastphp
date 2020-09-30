@@ -56,14 +56,12 @@ class Query
             }
             if (is_array($where)) {
                 foreach ($where as $condition) {
-                    $bind_key = str_replace('.', '__', ":$condition[0]");
-                    $bind_key = str_replace('%', '_', $bind_key);
+                    $bind_key = $this->getBindKey($condition[0], __FUNCTION__);
                     $this->whereSplicce("$condition[0] $condition[1] $bind_key", ["$bind_key" => $condition[2]]);
                 }
             } else {
                 if (!empty($method) && !empty($value)) {
-                    $bind_key = str_replace('.', '__', ":$where");
-                    $bind_key = str_replace('%', '_', $bind_key);
+                    $bind_key = $this->getBindKey($where, __FUNCTION__);
                     $this->whereSplicce("$where $method $bind_key", ["$bind_key" => $value]);
                 } else {
                     $this->where_str .= $where;
@@ -71,6 +69,19 @@ class Query
             }
         }
         return $this;
+    }
+
+    /**
+     * bind差异化
+     * @param $key
+     * @param string $prefix
+     * @return string
+     */
+    public function getBindKey($key, $prefix = '')
+    {
+        $bind_key = str_replace('.', '__', "$key");
+        $bind_key = str_replace('%', '_', $bind_key);
+        return ":{$prefix}_{$bind_key}";
     }
 
     /**拼接where
@@ -154,14 +165,20 @@ class Query
      */
     public function limit($page = 0, $limit = 20)
     {
+        $page_bind_key = $this->getBindKey($page, __FUNCTION__);
+        $limit_bind_key = $this->getBindKey($page, __FUNCTION__);
         if (!empty($page)) {
             $page = $page - 1;
             $page = $page * $limit;
-            $this->limit_str .= " LIMIT {$page},$limit ";
+            $this->limit_str .= " LIMIT :{$page_bind_key},:$limit_bind_key ";
         } else {
 
-            $this->limit_str .= " LIMIT $limit ";
+            $this->limit_str .= " LIMIT :$limit_bind_key ";
         }
+        $this->addBind([
+            $page_bind_key => $page,
+            $limit_bind_key => $limit,
+        ]);
         return $this;
     }
 
@@ -294,7 +311,6 @@ class Query
     {
         $sql = sprintf('insert into `%s` %s', $this->table, $this->formatInsert($data));
         $sttmnt = db::instance()->prepare($sql);
-        $this->addBind($data, 'add');
         $sttmnt = $this->formatBind($sttmnt);
         $this->clear();
         if ($sttmnt->execute()) {
@@ -325,7 +341,6 @@ class Query
         }
         $sql = sprintf('update `%s` set %s %s', $this->table, $this->formatUpdate($data), $this->where_str);
         $sttmnt = db::instance()->prepare($sql);
-        $this->addBind($data, 'update');
         $sttmnt = $this->formatBind($sttmnt);
         $sttmnt->execute();
         $this->clear();
@@ -340,10 +355,14 @@ class Query
     {
         $field_arr = [];
         $bind_name_arr = [];
+        $bind_data = [];
         foreach ($data as $key => $value) {
             $field_arr[] = sprintf('`%s`', $key);
-            $bind_name_arr[] = sprintf(':add_%s', $key);
+            $bind_key = $this->getBindKey($key, __FUNCTION__);
+            $bind_name_arr[] = $bind_key;
+            $bind_data[$bind_key] = $value;
         }
+        $this->addBind($bind_data);
         $field = implode(',', $field_arr);
         $bind_name = implode(',', $bind_name_arr);
         $ret = sprintf('( %s ) values ( %s )', $field, $bind_name);
@@ -358,9 +377,13 @@ class Query
     private function formatUpdate($data)
     {
         $field_arr = [];
+        $bind_data = [];
         foreach ($data as $key => $value) {
-            $field_arr[] = sprintf(' `%s` = :update_%s ', $key, $key);
+            $bind_key = $this->getBindKey($key, __FUNCTION__);
+            $field_arr[] = sprintf(' `%s` = %s ', $key, $bind_key);
+            $bind_data[$bind_key] = $value;
         }
+        $this->addBind($bind_data);
         $field = implode(',', $field_arr);
         return $field;
     }
