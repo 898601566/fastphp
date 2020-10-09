@@ -12,6 +12,7 @@ class Query
     public function __construct(Model $model)
     {
         $this->model = $model;
+        $this->pdo_object = Db::instance();
     }
 
     public function __set($name, $value)
@@ -28,12 +29,16 @@ class Query
 
     // 数据库表名
     protected $table;
+    //pdo
+    protected $pdo_object;
     // 数据库主键
     protected $primary = 'id';
     private $last_sql = '';
     private $source_sql = '';
     // WHERE和ORDER拼装后的条件
     private $where_str = '';
+    private $join_str = '';
+    private $alias_str = '';
     private $order_str = '';
     private $limit_str = '';
     private $group_str = '';
@@ -68,6 +73,31 @@ class Query
                 }
             }
         }
+        return $this;
+    }
+
+    /**
+     * 设置join条件
+     * @param $where
+     * @param string $join
+     * @param string $value
+     * @param string $type
+     * @return $this
+     */
+    public function join($join, $condition = null, $type = 'INNER')
+    {
+        $this->join_str = sprintf("%s %s %s %s %s ", $type, 'join', $join, 'on', $condition);
+        return $this;
+    }
+
+    /**
+     * 别名
+     * @param $alias
+     * @return $this
+     */
+    public function alias($alias)
+    {
+        $this->alias_str = $alias;
         return $this;
     }
 
@@ -165,20 +195,14 @@ class Query
      */
     public function limit($page = 0, $limit = 20)
     {
-        $page_bind_key = $this->getBindKey($page, __FUNCTION__);
-        $limit_bind_key = $this->getBindKey($page, __FUNCTION__);
         if (!empty($page)) {
             $page = $page - 1;
             $page = $page * $limit;
-            $this->limit_str .= " LIMIT :{$page_bind_key},:$limit_bind_key ";
+            $this->limit_str .= " LIMIT $page,$limit ";
         } else {
 
-            $this->limit_str .= " LIMIT :$limit_bind_key ";
+            $this->limit_str .= " LIMIT $limit ";
         }
-        $this->addBind([
-            $page_bind_key => $page,
-            $limit_bind_key => $limit,
-        ]);
         return $this;
     }
 
@@ -204,7 +228,7 @@ class Query
     public function fetchAll()
     {
         $sql = $this->composeSql();
-        $sttmnt = Db::instance()->prepare($sql);
+        $sttmnt = $this->pdo_object->prepare($sql);
         $sttmnt = $this->formatBind($sttmnt, $this->bind);
         $sttmnt->execute();
         $res = $sttmnt->fetchAll();
@@ -217,7 +241,7 @@ class Query
      */
     public function sql($sql)
     {
-        $sttmnt = Db::instance()->prepare($sql);
+        $sttmnt = $this->pdo_object->prepare($sql);
         $sttmnt->execute();
         $res = $sttmnt->fetchAll();
         return $res;
@@ -241,7 +265,7 @@ class Query
     public function fetch()
     {
         $sql = $this->composeSql();
-        $sttmnt = Db::instance()->prepare($sql);
+        $sttmnt = $this->pdo_object->prepare($sql);
         $sttmnt = $this->formatBind($sttmnt, $this->bind);
         $sttmnt->execute();
         $res = $sttmnt->fetch();
@@ -304,11 +328,11 @@ class Query
     public function add($data)
     {
         $sql = sprintf('insert into `%s` %s', $this->table, $this->formatInsert($data));
-        $sttmnt = db::instance()->prepare($sql);
+        $sttmnt = $this->pdo_object->prepare($sql);
         $sttmnt = $this->formatBind($sttmnt);
         $this->clear();
         if ($sttmnt->execute()) {
-            return db::instance()->lastInsertId();
+            return $this->pdo_object->lastInsertId();
         } else {
             BaseException::instance()->throwException('query', json_encode($sttmnt->errorInfo(), JSON_UNESCAPED_UNICODE));
         }
@@ -334,7 +358,7 @@ class Query
             $this->where($where);
         }
         $sql = sprintf('update `%s` set %s %s', $this->table, $this->formatUpdate($data), $this->where_str);
-        $sttmnt = db::instance()->prepare($sql);
+        $sttmnt = $this->pdo_object->prepare($sql);
         $sttmnt = $this->formatBind($sttmnt);
         $sttmnt->execute();
         $this->clear();
@@ -390,7 +414,7 @@ class Query
     public function delete($id)
     {
         $sql = sprintf("delete from `%s` where `%s` = :%s", $this->table, $this->primary, $this->primary);
-        $sttmnt = Db::instance()->prepare($sql);
+        $sttmnt = $this->pdo_object->prepare($sql);
         $this->addBind([$this->primary => $id]);
         $sttmnt = $this->formatBind($sttmnt);
         $sttmnt->execute();
