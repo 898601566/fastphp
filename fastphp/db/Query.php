@@ -29,7 +29,9 @@ class Query
 
     // 数据库表名
     protected $table;
-    //pdo
+    /**
+     * @var \PDO|null
+     */
     protected $pdo_object;
     // 数据库主键
     protected $primary = 'id';
@@ -420,6 +422,30 @@ class Query
         $sttmnt->execute();
         $this->clear();
         return $sttmnt->rowCount();
+    }
+
+    /**
+     * 开始事务
+     */
+    public function beginTransaction()
+    {
+        $this->pdo_object->beginTransaction();
+    }
+
+    /**
+     * 提交事务
+     */
+    public function commit()
+    {
+        $this->pdo_object->commit();
+    }
+
+    /**
+     * 回滚
+     */
+    public function roolback()
+    {
+        $this->pdo_object->rollBack();
     }
 
 }
