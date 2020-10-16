@@ -12,7 +12,7 @@ class Query
     public function __construct(Model $model)
     {
         $this->model = $model;
-        $this->pdo_object = Db::instance();
+        $this->pdo_object = PDOOBJ::instance();
     }
 
     public function __set($name, $value)

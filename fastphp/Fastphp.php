@@ -206,7 +206,7 @@ class Fastphp
             'fastphp\base\Controller' => CORE_PATH . '/base/Controller.php',
             'fastphp\base\Model' => CORE_PATH . '/base/Model.php',
             'fastphp\base\View' => CORE_PATH . '/base/View.php',
-            'fastphp\db\Db' => CORE_PATH . '/db/Db.php',
+            'fastphp\db\PDOOBJ' => CORE_PATH . '/db/PDOOBJ.php',
             'fastphp\db\Query' => CORE_PATH . '/db/Query.php',
         ];
     }

@@ -5,7 +5,7 @@ namespace fastphp\db;
 use PDO;
 use PDOException;
 
-class Db
+class PDOOBJ
 {
 
     static $pdo = null;
