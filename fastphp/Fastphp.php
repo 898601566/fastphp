@@ -176,7 +176,7 @@ class Fastphp
     {
         if (is_array($source)) {
             foreach ($source as $key => $value) {
-                $value[$key] = stripSlashesDeep($value);
+                $value[$key] = $this->stripSlashesDeep($value);
             }
         } else {
             return $source = stripslashes($source);
@@ -188,13 +188,11 @@ class Fastphp
      */
     public function removeMagicQuotes()
     {
-//        if (get_magic_quotes_gpc()) {
-//            $_GET = !empty($_GET) ? $this->stripSlashesDeep($_GET) : '';
-//            $_POST = !empty($_POST) ? $this->stripSlashesDeep($_POST) : '';
-//            $_REQUEST = !empty($_REQUEST) ? $this->stripSlashesDeep($_REQUEST) : '';
-//            $_COOKIE = !empty($_COOKIE) ? $this->stripSlashesDeep($_COOKIE) : '';
-//            $_SESSION = !empty($_SESSION) ? $this->stripSlashesDeep($_SESSION) : '';
-//        }
+//        $_GET = !empty($_GET) ? $this->stripSlashesDeep($_GET) : '';
+//        $_POST = !empty($_POST) ? $this->stripSlashesDeep($_POST) : '';
+//        $_REQUEST = !empty($_REQUEST) ? $this->stripSlashesDeep($_REQUEST) : '';
+//        $_COOKIE = !empty($_COOKIE) ? $this->stripSlashesDeep($_COOKIE) : '';
+//        $_SESSION = !empty($_SESSION) ? $this->stripSlashesDeep($_SESSION) : '';
     }
 
     /**
