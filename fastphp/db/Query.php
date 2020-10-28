@@ -3,6 +3,7 @@
 namespace fastphp\db;
 
 use common\exception\BaseException;
+use fastphp\base\Collection;
 use fastphp\base\Model;
 use PDOStatement;
 
@@ -63,13 +64,25 @@ class Query
             }
             if (is_array($where)) {
                 foreach ($where as $condition) {
-                    $bind_key = $this->getBindKey($condition[0], __FUNCTION__);
-                    $this->whereSplicce("$condition[0] $condition[1] $bind_key", ["$bind_key" => $condition[2]]);
+                    $this->where($condition[0],$condition[1],$condition[2]);
                 }
             } else {
                 if (!empty($method) && !empty($value)) {
                     $bind_key = $this->getBindKey($where, __FUNCTION__);
-                    $this->whereSplicce("$where $method $bind_key", ["$bind_key" => $value]);
+                    switch ($method) {
+                        case 'in':
+                            foreach ($value as  $value2) {
+                                $uniqid = uniqid();
+                                $bind_keys[] = $bind_key.$uniqid;
+                                $binds[$bind_key.$uniqid] = $value2;
+                            }
+                            $bind_keys = implode(',',$bind_keys);
+                            $this->whereSplicce("$where $method ($bind_keys)", $binds);
+                            break;
+                        default:
+                            $this->whereSplicce("$where $method $bind_key", ["$bind_key" => $value]);
+                            break;
+                    }
                 } else {
                     $this->where_str .= $where;
                 }
@@ -235,7 +248,14 @@ class Query
         $sttmnt->execute();
         $res = $sttmnt->fetchAll();
         $this->clear();
-        return $res;
+        $rf = new \ReflectionObject($this->model);
+        $class_name = $rf->name;
+        $ret = new Collection();
+        foreach ($res as $key => $value) {
+            $model  = new $class_name();
+            $ret->push($model->resultSet($value));
+        }
+        return $ret;
     }
 
     /**
@@ -272,6 +292,7 @@ class Query
         $sttmnt->execute();
         $res = $sttmnt->fetch();
         $this->clear();
+        $res = $this->model->resultSet($res);
         return $res;
     }
 
@@ -280,7 +301,6 @@ class Query
      */
     public function clear()
     {
-//        unset($this->where_str, $this->bind, $this->field);
         $this->where_str = '';
         $this->bind = array();
         $this->field = "*";

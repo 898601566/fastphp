@@ -35,4 +35,8 @@ class Item extends Model
         return $res;
     }
 
+    public function item2(){
+        return [Item::class,'id','id'];
+    }
+
 }

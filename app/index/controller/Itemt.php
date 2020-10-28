@@ -3,6 +3,7 @@
 namespace app\index\controller;
 
 use app\index\model\Item;
+use fastphp\base\Collection;
 use fastphp\base\Controller;
 
 class Itemt extends Controller
@@ -20,6 +21,8 @@ class Itemt extends Controller
             // where()方法可不传入参数，或者省略
             $items = (new Item())->field(["item_name","id"])->order(['id DESC'])->fetchAll();
         }
+        $items->load('item2');
+        sdump($items);
         $this->assign('title', '全部条目');
         $this->assign('keyword', $keyword);
         $this->assign('items', $items);

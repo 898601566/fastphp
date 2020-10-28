@@ -145,8 +145,7 @@ class Fastphp
     public function loadClass($className)
     {
 
-//        echo $className;
-//        echo "<br>";
+
         $classMap = $this->classMap();
         if (isset($classMap[$className])) {
             // 包含内核文件
@@ -154,8 +153,6 @@ class Fastphp
         } elseif (strpos($className, '\\') !== false) {
             // 包含应用（application目录）文件
             $file = APP_PATH . str_replace('\\', '/', $className) . '.php';
-//            echo $file;
-//            echo "<br>";
             if (!is_file($file)) {
                 return;
             }
@@ -197,15 +194,16 @@ class Fastphp
 
     /**
      * 内核文件命名空间映射关系
+     * 用composer自动加载了,不太用得到了
      */
     protected function classMap()
     {
         return [
-            'fastphp\base\Controller' => CORE_PATH . '/base/Controller.php',
-            'fastphp\base\Model' => CORE_PATH . '/base/Model.php',
-            'fastphp\base\View' => CORE_PATH . '/base/View.php',
-            'fastphp\db\PDOOBJ' => CORE_PATH . '/db/PDOOBJ.php',
-            'fastphp\db\Query' => CORE_PATH . '/db/Query.php',
+//            'fastphp\base\Controller' => CORE_PATH . '/base/Controller.php',
+//            'fastphp\base\Model' => CORE_PATH . '/base/Model.php',
+//            'fastphp\base\View' => CORE_PATH . '/base/View.php',
+//            'fastphp\db\PDOOBJ' => CORE_PATH . '/db/PDOOBJ.php',
+//            'fastphp\db\Query' => CORE_PATH . '/db/Query.php',
         ];
     }
 
