@@ -19,9 +19,14 @@ class Itemt extends Controller
         } else {
             // 查询所有内容，并按倒序排列输出
             // where()方法可不传入参数，或者省略
-            $items = (new Item())->field(["item_name","id"])->order(['id DESC'])->fetchAll();
+            $items = (new Item())->field(["item_name", "id"])->order(['id DESC'])->fetchAll();
         }
-        $items->load('item2');
+        $items->load([
+                'item2' => function ($query) {
+                    $query->where('id', '=', 1);
+                }
+            ]
+        );
         sdump($items);
         $this->assign('title', '全部条目');
         $this->assign('keyword', $keyword);

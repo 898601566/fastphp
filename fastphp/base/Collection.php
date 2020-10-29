@@ -16,6 +16,7 @@ use ArrayIterator;
 use Countable;
 use IteratorAggregate;
 use JsonSerializable;
+use phpDocumentor\Reflection\Types\Mixed_;
 
 class Collection implements ArrayAccess, Countable, IteratorAggregate, JsonSerializable
 {
@@ -551,26 +552,45 @@ class Collection implements ArrayAccess, Countable, IteratorAggregate, JsonSeria
     }
 
     /**
-     *加载relation
-     *
-     * @param $relation
+     * 加载relation
+     * @param Mixed $relation
+     * @param \Closure $closure
      * @return $this
      */
-    public function load($relation)
+    public function load($relation, $closure = null)
     {
-        if (!$this->isEmpty()) {
-            $item = current($this->items);
-            $class_name = $item->$relation()[0];
-            $foreign_field = $item->$relation()[1];
-            $local_field = $item->$relation()[2];
-            $values = $this->column($local_field);
-            $obj = new $class_name();
-            $ret = $obj->where($foreign_field,'in',$values)->select();
-            foreach ($this->items as $key => $value) {
-                $this->items[$key]->$relation = [];
-                foreach ($ret as $key2 => $value2) {
-                    if ($value2[$foreign_field]==$value[$local_field]) {
-                        $this->items[$key]->$relation[] = $value2;
+        //遍历数组和处理单项数据
+        if (!empty($relation) && is_array($relation)) {
+            foreach ($relation as $key => $value) {
+                //闭包调用和普通调用
+                if (!empty($value instanceof \Closure)) {
+                    $this->load($key, $value);
+                } else {
+                    $this->load($value);
+                }
+            }
+        } else {
+            if (!$this->isEmpty()) {
+                $item = current($this->items);
+                $class_name = $item->$relation()[0];
+                $foreign_field = $item->$relation()[1];
+                $local_field = $item->$relation()[2];
+                $values = $this->column($local_field);
+                $obj = new $class_name();
+                //关联条件限定
+                $query = $obj->where($foreign_field, 'in', $values);
+                //闭包调用
+                if (!empty($closure) && $closure instanceof \Closure) {
+                    $closure($query);
+                }
+                $ret = $query->select();
+                //源数据添加关联数据
+                foreach ($this->items as $key => $value) {
+                    $this->items[$key]->$relation = [];
+                    foreach ($ret as $key2 => $value2) {
+                        if ($value2[$foreign_field] == $value[$local_field]) {
+                            $this->items[$key]->$relation[] = $value2;
+                        }
                     }
                 }
             }

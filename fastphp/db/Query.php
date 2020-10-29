@@ -64,19 +64,21 @@ class Query
             }
             if (is_array($where)) {
                 foreach ($where as $condition) {
-                    $this->where($condition[0],$condition[1],$condition[2]);
+                    $this->where($condition[0], $condition[1], $condition[2]);
                 }
             } else {
                 if (!empty($method) && !empty($value)) {
                     $bind_key = $this->getBindKey($where, __FUNCTION__);
                     switch ($method) {
                         case 'in':
-                            foreach ($value as  $value2) {
+                            //处理非数组的值
+                            $value = is_array($value) ? $value : [$value];
+                            foreach ($value as $value2) {
                                 $uniqid = uniqid();
-                                $bind_keys[] = $bind_key.$uniqid;
-                                $binds[$bind_key.$uniqid] = $value2;
+                                $bind_keys[] = $bind_key . $uniqid;
+                                $binds[$bind_key . $uniqid] = $value2;
                             }
-                            $bind_keys = implode(',',$bind_keys);
+                            $bind_keys = implode(',', $bind_keys);
                             $this->whereSplicce("$where $method ($bind_keys)", $binds);
                             break;
                         default:
@@ -252,7 +254,7 @@ class Query
         $class_name = $rf->name;
         $ret = new Collection();
         foreach ($res as $key => $value) {
-            $model  = new $class_name();
+            $model = new $class_name();
             $ret->push($model->resultSet($value));
         }
         return $ret;
