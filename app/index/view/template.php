@@ -1,32 +1,102 @@
+<!DOCTYPE html>
 <html>
 <head>
-    <meta charset="UTF-8">
-    <script src="https://cdn.bootcss.com/jquery/3.4.1/jquery.js"></script>
-    <!-- 最新版本的 Bootstrap 核心 CSS 文件 -->
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@3.3.7/dist/css/bootstrap.min.css" integrity="sha384-BVYiiSIFeK1dGmJRAkycuHAHRg32OmUcww7on3RYdg4Va+PmSTsz/K68vbdEjh4u" crossorigin="anonymous">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+  <title>layout 后台大布局 - Layui</title>
+  <!-- 最新版本的 Bootstrap 核心 CSS 文件 -->
+  <link rel="stylesheet" href="/static/zhengze/global.css">
+  <link rel="stylesheet" href="/static/layui-v2.5.6/layui/css/layui.css">
+  <link rel="stylesheet" href="/static/zhengze/sapce.css">
 
-    <!-- 可选的 Bootstrap 主题文件（一般不用引入） -->
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@3.3.7/dist/css/bootstrap-theme.min.css" integrity="sha384-rHyoN1iRsVXV4nD0JutlnGaslCJuC7uwjduW9SVrLvRYooPp2bWYgmgJQIXwl/Sp" crossorigin="anonymous">
+  <script src="https://cdn.bootcss.com/jquery/3.4.1/jquery.js"></script>
 
-    <!-- 最新的 Bootstrap 核心 JavaScript 文件 -->
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@3.3.7/dist/js/bootstrap.min.js" integrity="sha384-Tc5IQib027qvyjSMfHjOMaLkfuWVxZxUPnCJA7l2mCWNIpG9mGCD8wGNIcPD7Txa" crossorigin="anonymous"></script>
 </head>
-<style>
-</style>
-<body>
-<div id="layout_content" class="container" style="width: auto;">
-    <nav id="bs-navbar" class="collapse navbar-collapse">
-        <ul class="nav navbar-nav">
-            <li>
-                <a href="<?php echo url('index/index') ?>">首页</a>
-            </li>
-        </ul>
-    </nav>
-    <?php echo $html_content ?>
+<body class="layui-layout-body">
+<div class="layui-layout layui-layout-admin">
+  <div class="layui-header">
+    <div class="layui-logo">FASTPHP <a href="<?php echo url('index/index') ?>">首页</a></div>
+  </div>
+
+  <div class="layui-side layui-bg-black">
+    <div class="layui-side-scroll">
+      <!-- 左侧导航区域（可配合layui已有的垂直导航） -->
+      <ul class="layui-nav layui-nav-tree" lay-filter="test">
+        <dd class="layui-nav-item">
+          <a href="javascript:void();">设计模式</a>
+          <dl class="layui-nav-child">
+            <dd>
+              <a href="javascript:void();">创建型模式-单工厂建原抽</a>
+              <dl class="layui-nav-child">
+                <dd><a href='<?php echo url('mode/singleton/index') ?>'>单例</a></dd>
+                <dd><a href='<?php echo url('mode/factory_method/index') ?>'>工厂方法</a></dd>
+                <dd><a href='<?php echo url('mode/builder/index') ?>'>建造者</a></dd>
+                <dd><a href='<?php echo url('mode/prototype/index') ?>'>原型</a></dd>
+                <dd><a href='<?php echo url('mode/abstract_factory/index') ?>'>抽象工厂</a></dd>
+              </dl>
+            </dd>
+            <dd>
+              <a href="javascript:void();">结构型模式-代修桥适合享元门</a>
+              <dl class="layui-nav-child">
+                <dd><a href='<?php echo url('mode/adapter/index') ?>'>适配器</a></dd>
+                <dd><a href='<?php echo url('mode/bridge/index') ?>'>桥接</a></dd>
+                <dd><a href='<?php echo url('mode/composite/index') ?>'>合成</a></dd>
+                <dd><a href='<?php echo url('mode/decorator/index') ?>'>修饰</a></dd>
+                <dd><a href='<?php echo url('mode/facade/index') ?>'>门面</a></dd>
+                <dd><a href='<?php echo url('mode/flyweight/index') ?>'>享元</a></dd>
+                <dd><a href='<?php echo url('mode/proxy/index') ?>'>代理</a></dd>
+              </dl>
+            </dd>
+            <dd>
+              <a href="javascript:void();">行为型模式-策模访叠被,责观命中状翻</a>
+              <dl class="layui-nav-child">
+                <dd><a href='<?php echo url('mode/responsibility_chain/index') ?>'>责任链</a></dd>
+                <dd><a href='<?php echo url('mode/command/index') ?>'>命令</a></dd>
+                <dd><a href='<?php echo url('mode/interpreter/index') ?>'>翻译者</a></dd>
+                <dd><a href='<?php echo url('mode/iteration/index') ?>'>迭代</a></dd>
+                <dd><a href='<?php echo url('mode/mediator/index') ?>'>中介者</a></dd>
+                <dd><a href='<?php echo url('mode/memento/index') ?>'>备忘录</a></dd>
+                <dd><a href='<?php echo url('mode/observer/index') ?>'>观察者</a></dd>
+                <dd><a href='<?php echo url('mode/state/index') ?>'>状态</a></dd>
+                <dd><a href='<?php echo url('mode/strategy/index') ?>'>策略</a></dd>
+                <dd><a href='<?php echo url('mode/template_method/index') ?>'>模板</a></dd>
+                <dd><a href='<?php echo url('mode/visitor/index') ?>'>访问者</a></dd>
+              </dl>
+            </dd>
+          </dl>
+          </li>
+          <li class="layui-nav-item">
+            <a href="javascript:void();">解决方案</a>
+            <dl class="layui-nav-child">
+              <dd><a href="">移动模块</a></dd>
+              <dd><a href="">后台模版</a></dd>
+              <dd><a href="">电商平台</a></dd>
+            </dl>
+          </li>
+          <li class="layui-nav-item"><a href="">产品</a></li>
+          <li class="layui-nav-item"><a href="">大数据</a></li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="layui-body">
+    <!-- 内容主体区域 -->
+    <div style="padding: 15px;"><?php echo $html_content??'' ?></div>
+  </div>
+
+  <div class="layui-footer">
+    <!-- 底部固定区域 -->
+    © layui.com - 底部固定区域
+  </div>
 </div>
-</body>
+<script src="/static/layui-v2.5.6/layui/layui.all.js"></script>
 <script>
+  //JavaScript代码区域
+  layui.use('element', function () {
+    var element = layui.element;
+
+  });
 
 </script>
-
+</body>
 </html>
