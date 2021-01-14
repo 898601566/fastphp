@@ -81,12 +81,14 @@ class Tool extends Controller
     public function tableToArray()
     {
         $source = Request::instance()->post('source', '');
+        $replace_str = Request::instance()->post('replace_str', '"$1"=>"$1",$2');
         $str =preg_replace("/(.*CREATE.*)/", '', $source);
         $str =preg_replace("/(.*ENGINE.*)/", '', $str);
         $str =preg_replace("/(.*KEY.*)/", '', $str);
-        $str =preg_replace("/.*`(\w+)`.*(\n)/", '$1=>"$1",$2', $str);
+        $str =preg_replace("/.*`(\w+)`.*(\n)/", $replace_str, $str);
         $this->assign('result', "[".$str."]");
         $this->assign('source', $source);
+        $this->assign('replace_str', $replace_str);
         $html = $this->render();
         $this->sendHtml($html);
     }

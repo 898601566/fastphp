@@ -37,9 +37,8 @@ class Fastphp
 //        设置数据库信息
         $this->setDbConfig();
 //        设置异常处理
-        set_error_handler([ExceptionHandler::instance(), 'render']);
+        set_error_handler([ErrorHandler::instance(), 'render']);
         set_exception_handler([ExceptionHandler::instance(), 'render']);
-//        register_shutdown_function
     }
 
     public function run()
@@ -187,13 +186,13 @@ class Fastphp
      */
     public function removeMagicQuotes()
     {
-        if (get_magic_quotes_gpc()) {
-            $_GET = !empty($_GET) ? $this->stripSlashesDeep($_GET) : '';
-            $_POST = !empty($_POST) ? $this->stripSlashesDeep($_POST) : '';
-            $_REQUEST = !empty($_REQUEST) ? $this->stripSlashesDeep($_REQUEST) : '';
-            $_COOKIE = !empty($_COOKIE) ? $this->stripSlashesDeep($_COOKIE) : '';
-            $_SESSION = !empty($_SESSION) ? $this->stripSlashesDeep($_SESSION) : '';
-        }
+//        if (get_magic_quotes_gpc()) {
+//            $_GET = !empty($_GET) ? $this->stripSlashesDeep($_GET) : '';
+//            $_POST = !empty($_POST) ? $this->stripSlashesDeep($_POST) : '';
+//            $_REQUEST = !empty($_REQUEST) ? $this->stripSlashesDeep($_REQUEST) : '';
+//            $_COOKIE = !empty($_COOKIE) ? $this->stripSlashesDeep($_COOKIE) : '';
+//            $_SESSION = !empty($_SESSION) ? $this->stripSlashesDeep($_SESSION) : '';
+//        }
     }
 
     /**
