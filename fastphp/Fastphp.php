@@ -37,8 +37,9 @@ class Fastphp
 //        设置数据库信息
         $this->setDbConfig();
 //        设置异常处理
-        set_error_handler([ExceptionHandler::instance(), 'render']);
+        set_error_handler([ErrorHandler::instance(), 'render']);
         set_exception_handler([ExceptionHandler::instance(), 'render']);
+//        register_shutdown_function
     }
 
     public function run()
@@ -78,9 +79,9 @@ class Fastphp
         $request = Request::instance();
         $request->init();
         $controller = sprintf('app\%s\controller\%s', $request->module, $request->controller);
-        $module = sprintf('%s/app/%s', APP_PATH, $request->module);
+        $module = sprintf('%sapp/%s', APP_PATH, $request->module);
         if (!is_dir($module)) {
-            BaseException::instance()->throwException($request->controller . '模块不存在');
+            BaseException::instance()->throwException($module . '模块不存在');
             return null;
         }
         if (!class_exists($controller)) {
@@ -186,13 +187,13 @@ class Fastphp
      */
     public function removeMagicQuotes()
     {
-        if (get_magic_quotes_gpc()) {
-            $_GET = !empty($_GET) ? $this->stripSlashesDeep($_GET) : '';
-            $_POST = !empty($_POST) ? $this->stripSlashesDeep($_POST) : '';
-            $_REQUEST = !empty($_REQUEST) ? $this->stripSlashesDeep($_REQUEST) : '';
-            $_COOKIE = !empty($_COOKIE) ? $this->stripSlashesDeep($_COOKIE) : '';
-            $_SESSION = !empty($_SESSION) ? $this->stripSlashesDeep($_SESSION) : '';
-        }
+//        if (get_magic_quotes_gpc()) {
+//            $_GET = !empty($_GET) ? $this->stripSlashesDeep($_GET) : '';
+//            $_POST = !empty($_POST) ? $this->stripSlashesDeep($_POST) : '';
+//            $_REQUEST = !empty($_REQUEST) ? $this->stripSlashesDeep($_REQUEST) : '';
+//            $_COOKIE = !empty($_COOKIE) ? $this->stripSlashesDeep($_COOKIE) : '';
+//            $_SESSION = !empty($_SESSION) ? $this->stripSlashesDeep($_SESSION) : '';
+//        }
     }
 
     /**

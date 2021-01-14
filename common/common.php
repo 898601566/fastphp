@@ -139,7 +139,23 @@ function sdump($source = '')
     }
 }
 
-function php_dump($str){
-    $arr = explode("\n",$str);
+function php_dump($str)
+{
+    $arr = explode("\n", $str);
     sdump($arr);
+}
+
+function start_pre()
+{
+    ob_start();
+    echo "<pre>";
+
+}
+
+function end_pre($print = 1)
+{
+    echo "</pre>";
+    $html_content = ob_get_clean();
+    $print == 1 ? the_print($html_content) : "";
+    return $html_content;
 }
