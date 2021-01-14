@@ -1,14 +1,14 @@
 <h1>urlToRaw,适用doclever参数导入</h1>
-<h2>urlencode</h2>
+<h2>source</h2>
 <form action="<?php echo url('UrlToRaw') ?>" method="post">
     <div class="form-group">
-    <textarea name="encode" cols="120" rows="3" class="form-control">
+    <textarea name="encode" cols="180" rows="15" class="form-control">
 <?php echo $encode ?></textarea>
     </div>
     <button class="pull-right btn btn-default" type="submit" style=" width:60px;">执行</button>
 </form>
-<h2>Raw</h2>
-<textarea rows="3" cols="120" class="form-control">
+<h2>result</h2>
+<textarea cols="180" rows="15" class="form-control">
  <?php echo $raw_str ?>
 </textarea>
 <table class="table table-striped">
