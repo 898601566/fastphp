@@ -52,17 +52,17 @@
             <dd>
               <a href="javascript:void();">行为型模式-策模访叠被,责观命中状翻</a>
               <dl class="layui-nav-child">
-                <dd><a href='<?php echo url('mode/responsibility_chain/index') ?>'>责任链</a></dd>
-                <dd><a href='<?php echo url('mode/command/index') ?>'>命令</a></dd>
-                <dd><a href='<?php echo url('mode/interpreter/index') ?>'>翻译者</a></dd>
-                <dd><a href='<?php echo url('mode/iteration/index') ?>'>迭代</a></dd>
-                <dd><a href='<?php echo url('mode/mediator/index') ?>'>中介者</a></dd>
-                <dd><a href='<?php echo url('mode/memento/index') ?>'>备忘录</a></dd>
-                <dd><a href='<?php echo url('mode/observer/index') ?>'>观察者</a></dd>
-                <dd><a href='<?php echo url('mode/state/index') ?>'>状态</a></dd>
-                <dd><a href='<?php echo url('mode/strategy/index') ?>'>策略</a></dd>
-                <dd><a href='<?php echo url('mode/template_method/index') ?>'>模板</a></dd>
-                <dd><a href='<?php echo url('mode/visitor/index') ?>'>访问者</a></dd>
+                <dd><a href='/mode/responsibility_chain/index'>责任链</a></dd>
+                <dd><a href='/mode/command/index'>命令</a></dd>
+                <dd><a href='/mode/interpreter/index'>翻译者</a></dd>
+                <dd><a href='/mode/iteration/index'>迭代</a></dd>
+                <dd><a href='/mode/mediator/index'>中介者</a></dd>
+                <dd><a href='/mode/memento/index'>备忘录</a></dd>
+                <dd><a href='/mode/observer/index'>观察者</a></dd>
+                <dd><a href='/mode/state/index'>状态</a></dd>
+                <dd><a href='/mode/strategy/index'>策略</a></dd>
+                <dd><a href='/mode/template_method/index'>模板</a></dd>
+                <dd><a href='/mode/visitor/index'>访问者</a></dd>
               </dl>
             </dd>
           </dl>
@@ -70,16 +70,8 @@
           <li class="layui-nav-item">
             <a href="javascript:void();">工具</a>
             <dl class="layui-nav-child">
-              <dd><a href='<?php echo url('index/tool/urlToRaw') ?>'>urlToRaw</a></dd>
-              <dd><a href='<?php echo url('index/tool/tableToArray') ?>'>tableToArray</a></dd>
-            </dl>
-          </li>
-          <li class="layui-nav-item">
-            <a href="javascript:void();">解决方案</a>
-            <dl class="layui-nav-child">
-              <dd><a href="">移动模块</a></dd>
-              <dd><a href="">后台模版</a></dd>
-              <dd><a href="">电商平台</a></dd>
+              <dd><a href='/index/tool/urlToRaw'>urlToRaw</a></dd>
+              <dd><a href='/index/tool/tableToArray'>tableToArray</a></dd>
             </dl>
           </li>
         </dd>
@@ -106,6 +98,11 @@
       var layer = layui.layer;
       var element = layui.element;
       var laydate = layui.laydate;
+      layer.msg(window.location.pathname);
+      if ($("[href='" + window.location.pathname + "']")) {
+        $("[href='" + window.location.pathname + "']").addClass("layui-this");
+        $("[href='" + window.location.pathname + "']").parents('li').addClass("layui-nav-itemed");
+      }
     });
   });
 </script>

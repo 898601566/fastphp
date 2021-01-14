@@ -12,6 +12,7 @@ class Response
             http_response_code($code);
         }
         echo $content;
+        exit;
         return true;
     }
 
@@ -23,6 +24,7 @@ class Response
             http_response_code($code);
         }
         echo json_encode($content, JSON_UNESCAPED_UNICODE);
+        exit;
         return true;
     }
 

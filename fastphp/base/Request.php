@@ -2,8 +2,6 @@
 
 namespace fastphp\base;
 
-use phpDocumentor\Reflection\Types\Array_;
-
 /**
  * Class Request
  * @package fastphp\base
@@ -11,6 +9,7 @@ use phpDocumentor\Reflection\Types\Array_;
 class Request
 {
     use InstanceTrait;
+
     public $url;
     public $module;
     public $controller;
@@ -36,6 +35,7 @@ class Request
         $this->module = $this->config['default_module'];
         $this->controller = $this->config['default_controller'];
         $this->action = $this->config['default_action'];
+        $this->initMiddle();
         $this->initServer();
         $this->initHeader();
         $this->initHost();
@@ -69,6 +69,28 @@ class Request
     public function initServer()
     {
         $this->server = $_SERVER;
+    }
+
+    /**
+     * 初始化中间件
+     */
+    public function initMiddle()
+    {
+        if (strtoupper($_SERVER['REQUEST_METHOD']) == "OPTIONS") {
+            header('Access-Control-Allow-Origin: *');
+            header('Access-Control-Allow-Credentials: true');
+            header('Access-Control-Allow-Methods: GET, POST, PUT, DELETE');
+            header("Access-Control-Allow-Headers: Origin, X-Requested-With, Content-Type, Accept, admin-token, sessionId");
+            $ret_json = [
+                'code' => 0,
+                'msg' => 'success',
+                'data' => [
+                    'CrossMiddleware' => 'success'
+                ]
+            ];
+            Response::instance()->json($ret_json);
+            exit;
+        }
     }
 
     /**
@@ -106,20 +128,20 @@ class Request
         //读取url "?"前面的部分
         $get_str = '';
         $url_arr = '';
-        if (strpos($url, '?') !== false) {
+        if (strpos($url, '?') !== FALSE) {
             $get_str = trim(strstr($url, '?'), '?');
-            $url = strstr($url, '?', true);
+            $url = strstr($url, '?', TRUE);
             $this->url = $_SERVER['HTTP_HOST'] . $url;
         }
 
         //读取url "?"前面的部分(忽略后缀)
-        if (strpos($url, '.') !== false) {
-            $url = strstr($url, '.', true);
+        if (strpos($url, '.') !== FALSE) {
+            $url = strstr($url, '.', TRUE);
         }
 //          删除前后的“/”
         $url = trim($url, '/');
         if (!empty($url)) {
-            if (strpos($url, "public") !== false) {
+            if (strpos($url, "public") !== FALSE) {
                 $url = substr($url, strpos($url, "public") + strlen("public"));
             }
 //          转成数组
@@ -146,7 +168,8 @@ class Request
      */
     public function initHost()
     {
-        $this->host = rtrim(sprintf('//%s/%s', $_SERVER['HTTP_HOST'], Config::instance()->load('config.project_name')), '/');
+        $this->host =
+            rtrim(sprintf('//%s/%s', $_SERVER['HTTP_HOST'], Config::instance()->load('config.project_name')), '/');
     }
 
     /**
@@ -196,12 +219,15 @@ class Request
      * @param string $key
      * @param null $default
      */
-    public function input($key = '', $default = null)
+    public function input($key = '', $default = NULL)
     {
         if ($pos = strpos($key, '.')) {
             // 指定参数来源
             $method = substr($key, 0, $pos);
-            if (in_array($method, ['get', 'post', 'put', 'patch', 'delete', 'route', 'param', 'request', 'session', 'cookie', 'server', 'env', 'path', 'file'])) {
+            if (in_array($method, [
+                'get', 'post', 'put', 'patch', 'delete', 'route', 'param', 'request', 'session', 'cookie', 'server',
+                'env', 'path', 'file'
+            ])) {
                 $key = substr($key, $pos + 1);
             } else {
                 $method = 'param';
@@ -217,7 +243,7 @@ class Request
      * @param string $key
      * @param null $default
      */
-    public function request($key, $default = null)
+    public function request($key, $default = NULL)
     {
         $this->input($key, $default);
     }
@@ -227,7 +253,7 @@ class Request
      * @param string $key
      * @param null $default
      */
-    public function get($key = '', $default = null)
+    public function get($key = '', $default = NULL)
     {
         return isset($this->get[$key]) ? $this->get[$key] : $default;
     }
@@ -237,7 +263,7 @@ class Request
      * @param string $key
      * @param null $default
      */
-    public function post($key = '', $default = null)
+    public function post($key = '', $default = NULL)
     {
         return isset($this->post[$key]) ? $this->post[$key] : $default;
     }

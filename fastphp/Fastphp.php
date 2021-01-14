@@ -99,7 +99,6 @@ class Fastphp
         // 也可以像方法中传入参数，以下等同于：
         // $dispatch->$request->$this->getAction($param);
         $view = call_user_func_array(array($dispatch, $request->action), $request->get);
-
         return $view;
     }
 
