@@ -4,14 +4,11 @@ namespace app\index\controller;
 
 use app\index\model\Item;
 use common\exception\BaseException;
-use common\exception\ExceptionHandler;
 use common\Http;
 use Elasticsearch\ClientBuilder;
 use fastphp\base\Config;
 use fastphp\base\Controller;
 use fastphp\base\Request;
-use http\Exception;
-use Phpfastcache\CacheManager;
 
 class Tool extends Controller
 {
@@ -39,7 +36,7 @@ class Tool extends Controller
             $arr_name_map_value = [];
             foreach ($raw_arr as $key => $value) {
                 //找到问号,除去url
-                if (!empty($value) && strpos($value, '?') !== false) {
+                if (!empty($value) && strpos($value, '?') !== FALSE) {
                     list($url, $value) = explode('?', $value);
                     $raw_arr[$key] = $value;
                 }
@@ -77,6 +74,19 @@ class Tool extends Controller
         $this->assign('raw_str', !empty($url) ? sprintf("%s?%s", $url, $raw_str) : $raw_str);
         $this->assign('encode', $encode);
         $this->assign('print_arr', $print_arr);
+        $html = $this->render();
+        $this->sendHtml($html);
+    }
+
+    public function tableToArray()
+    {
+        $source = Request::instance()->post('source', '');
+        $str =preg_replace("/(.*CREATE.*)/", '', $source);
+        $str =preg_replace("/(.*ENGINE.*)/", '', $str);
+        $str =preg_replace("/(.*KEY.*)/", '', $str);
+        $str =preg_replace("/.*`(\w+)`.*(\n)/", '$1=>"$1",$2', $str);
+        $this->assign('result', "[".$str."]");
+        $this->assign('source', $source);
         $html = $this->render();
         $this->sendHtml($html);
     }

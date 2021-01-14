@@ -11,7 +11,7 @@ function the_print($msg, $red = 1)
         var_export($msg);
         echo "</pre>";
     } else {
-        $msg = $msg == false ? 'false' : str_replace(';', ";\n<br>", $msg);
+        $msg = $msg == false ? 'false' : str_replace(';<br>', ";<br>", $msg);
         $red = $red ? 'red' : 'black';
         echo "<p style='font-size: 16px; color: {$red}'><b>{$msg}</b></p>";
     }

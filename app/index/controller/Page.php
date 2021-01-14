@@ -14,6 +14,9 @@ use \app\index\model\Page as PageModel;
 
 class Page extends Controller
 {
+    public $type = 'ccc';
+    public $index = 'ccc';
+
     public function index()
     {
         $client = ClientBuilder::create()->setHosts(['elasticsearch:9200'])->build();
@@ -28,8 +31,8 @@ class Page extends Controller
             $data = ['title' => $value, 'content' => $value];
             $page_id = $PageModel->insert($data);
             $params = [
-                'index' => 'page',
-                'type' => 'page_title',
+                'index' => $this->index,
+                'type' => $this->type,
             ];
             $params['body'] = array(
                 'page_id' => $page_id,
@@ -41,26 +44,61 @@ class Page extends Controller
         exit;
     }
 
-    public function es()
+    public function search()
     {
         $client = ClientBuilder::create()->setHosts(['elasticsearch:9200'])->build();
         //查询数据的拼装
         $params = [
-            'index' => 'test',
-            'type' => 'title',
+            'index' => 'ccc',
+            'type' => 'ccc',
             'from' => 0,
             'size' => 3,
             'body' => [
                 'query' => [
                     'match' => [
-                        'test_title' => '中国',
+                        'test_title' => '国',
                     ]
                 ]
-            ]
+            ],
         ];
         //执行查询
         $rtn = $client->search($params);
         the_print($rtn);
+        exit;
+    }
+
+    /**
+     * searchByName
+     * @auth   singwa
+     * @param  [string] $name [description]
+     * @param  [int] $from [description]
+     * @param  [int] $size [description]
+     * @param string $type [description]
+     * @return [type]       [description]
+     */
+    public function searchByName($name, $from = 0, $size = 10, $type = "match")
+    {
+        $client = ClientBuilder::create()->setHosts(['elasticsearch:9200'])->build();
+        $name = trim($name);
+        if (empty($name)) {
+            return [];
+        }
+        $params = [
+            "index" => $this->index,
+            "type" => $this->type,
+            'body' => [
+                'query' => [
+                    $type => [
+                        'name' => $name
+                    ],
+                ],
+                'from' => $from,
+                'size' => $size
+            ],
+        ];
+
+        $result = $client->search($params);
+        the_print($result);
         exit;
     }
 }

@@ -5,12 +5,12 @@ namespace fastphp\base;
 use fastphp\db\Query;
 
 /**
- * @method Model create() 往数据库插入一条数据
- * @method Model insert() 往数据库插入一条数据
- * @method Model find() 往数据库插入一条数据
- * @method number update() 返回影响的记录数
+ * @method Query create() 往数据库插入一条数据
+ * @method Query insert() 往数据库插入一条数据
+ * @method Query find() 往数据库插入一条数据
+ * @method Query update() 返回影响的记录数
  * @method Query where() 查询限定
- * @method Collection select() 添加查询条件
+ * @method Query select() 添加查询条件
  * @method Query order 查询限定
  * @method Query group 查询限定
  * @method Query with 查询限定
@@ -18,6 +18,8 @@ use fastphp\db\Query;
  * @method Query cache 缓存
  * @method Query join 连接
  * @method Query field 字段
+ * @method Query delete 字段
+ * @method Query getLastSql 字段
  */
 class Model implements \ArrayAccess
 {

@@ -21,6 +21,12 @@ class Index extends Controller
 
     public function navigate()
     {
+//        $a = true;
+//        if ($a) {
+//            echo "true";
+//        } else labelaa: {
+//        echo "false";
+//    }
         $view = $this->render(__FUNCTION__);
 //        echo "<pre>";
 //        var_dump([$view]);

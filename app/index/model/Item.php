@@ -31,12 +31,12 @@ class Item extends Model
      */
     public function search($keyword)
     {
-        $sql = "select * from `$this->table` where `item_name` like :keyword";
-        $sth = Db::instance()->prepare($sql);
-        $sth = $this->formatParam($sth, [':keyword' => "%$keyword%"]);
-        $sth->execute();
+        $res =  $this->where('item_name',"like","%{$keyword}%")->select();
+        return $res;
+    }
 
-        return $sth->fetchAll();
+    public function item2(){
+        return [Item::class,'id','id'];
     }
 
 }
