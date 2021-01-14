@@ -12,7 +12,7 @@
       <div class="layui-form-item layui-form-text">
         <label class="layui-form-label">source</label>
         <div class="layui-input-block">
-          <textarea name="source" class="layui-textarea" rows="20"><?php echo $source ?></textarea>
+          <textarea name="source" class="layui-textarea" rows="10"><?php echo $source ?></textarea>
         </div>
       </div>
       <div class="layui-form-item">
@@ -26,7 +26,7 @@
       <div class="layui-form-item layui-form-text">
         <label class="layui-form-label">result</label>
         <div class="layui-input-block">
-          <textarea class="layui-textarea" rows="20"><?php echo $result ?></textarea>
+          <textarea class="layui-textarea" rows="10"><?php echo $result ?></textarea>
         </div>
       </div>
     </form>

@@ -20,18 +20,18 @@ class Tool extends Controller
 
     /**
      * 转化url,让doclever可以使用
-     * @param string $encode
+     * @param string $source
      */
     public function urlToRaw()
     {
         $key_map_value = [];
-        $encode = Request::instance()->post('encode', '');
-        $raw_str = urldecode($encode);
+        $source = Request::instance()->post('source', '');
+        $result = urldecode($source);
         $print_arr = [];
         $raw_arr = [];
         $url = '';
-        if ($raw_str) {
-            $raw_arr = explode('&', $raw_str);
+        if ($result) {
+            $raw_arr = explode('&', $result);
             //参数是数组的
             $arr_name_map_value = [];
             foreach ($raw_arr as $key => $value) {
@@ -70,9 +70,9 @@ class Tool extends Controller
                 $arr_name_count[$value[0]]++;
             }
         }
-        $raw_str = implode('&', $raw_arr);
-        $this->assign('raw_str', !empty($url) ? sprintf("%s?%s", $url, $raw_str) : $raw_str);
-        $this->assign('encode', $encode);
+        $result = implode('&', $raw_arr);
+        $this->assign('source', $source);
+        $this->assign('result', !empty($url) ? sprintf("%s?%s", $url, $result) : $result);
         $this->assign('print_arr', $print_arr);
         $html = $this->render();
         $this->sendHtml($html);
