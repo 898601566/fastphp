@@ -4,6 +4,7 @@
         "monolog/monolog": "^2.0",
         "elasticsearch/elasticsearch" : "~6.0",
         "phpfastcache/phpfastcache": "^7.1",
-        "viest/php-ext-xlswriter-ide-helper": "dev-master"
+        "viest/php-ext-xlswriter-ide-helper": "dev-master",
+        "guzzlehttp/guzzle": "^7.2"
     }
 }
