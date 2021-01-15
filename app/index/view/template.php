@@ -98,7 +98,6 @@
       var layer = layui.layer;
       var element = layui.element;
       var laydate = layui.laydate;
-      layer.msg(window.location.pathname);
       if ($("[href='" + window.location.pathname + "']")) {
         $("[href='" + window.location.pathname + "']").addClass("layui-this");
         $("[href='" + window.location.pathname + "']").parents('li').addClass("layui-nav-itemed");
