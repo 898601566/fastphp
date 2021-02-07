@@ -5,11 +5,11 @@
  * Time: 17:45
  */
 
-namespace app\common\helper;
+namespace common\helper;
 
-use app\common\traits\InstanceTrait;
-use app\common\exception\ExceptionEmun;
-use app\common\exception\SystemException;
+use common\traits\InstanceTrait;
+use common\exception\ExceptionEmun;
+use common\exception\SystemException;
 
 /**
  * Class StringHelper

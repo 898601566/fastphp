@@ -5,7 +5,7 @@
  * Time: 17:45
  */
 
-namespace app\common\helper;
+namespace common\helper;
 
 /**
  * Class ResponseHelper
