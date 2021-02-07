@@ -153,7 +153,7 @@ class Request
 //            $value = $value == 'favicon' ? $this->module : $value;
             $this->module = $value ? $value : $this->module;
             $value = array_shift($url_arr);
-            $this->controller = $value ? ucfirst($value) : $this->controller;
+            $this->controller = $value ? $value : $this->controller;
             $value = array_shift($url_arr);
             $this->action = $value ? $value : $this->action;
         }

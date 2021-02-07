@@ -1,12 +1,19 @@
 <div class="layui-card">
-  <div class="layui-card-header"><h3>建表转数组</h3></div>
+  <div class="layui-card-header"><h3>正则表达式处理PHP数组</h3></div>
   <div class="layui-card-body">
-    <form action="<?php echo url('tableToArray') ?>" method="post" class="layui-form " style="max-width: 800px">
+    <form action="<?php echo url('regArray') ?>" method="post" class="layui-form " style="max-width: 800px">
       <div class="layui-form-item">
-        <label class="layui-form-label">替换字符串</label>
+        <label class="layui-form-label">pattern_str</label>
+        <div class="layui-input-block">
+          <input type="text" name="pattern_str" required placeholder="" autocomplete="off"
+                 value="<?php echo htmlspecialchars($pattern_str) ?>" class="layui-input">
+        </div>
+      </div>
+      <div class="layui-form-item">
+        <label class="layui-form-label">replace_str</label>
         <div class="layui-input-block">
           <input type="text" name="replace_str" required placeholder="" autocomplete="off"
-                 value='<?php echo $replace_str ?>' class="layui-input">
+                 value='<?php echo htmlspecialchars($replace_str) ?>' class="layui-input">
         </div>
       </div>
       <div class="layui-form-item layui-form-text">

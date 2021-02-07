@@ -6,7 +6,7 @@
   <!-- 最新版本的 Bootstrap 核心 CSS 文件 -->
   <link rel="stylesheet" href="http://www.layuicdn.com/layui/css/layui.css">
   <link rel="stylesheet" href="/static/zhengze/global.css">
-  <link rel="stylesheet" href="/static/zhengze/sapce.css">
+  <link rel="stylesheet" href="/static/zhengze/space.css">
 
   <script src="http://cdn.bootcss.com/jquery/3.4.1/jquery.js"></script>
   <script src="/static/template-web/template-web.js"></script>
@@ -71,7 +71,9 @@
             <a href="javascript:void();">工具</a>
             <dl class="layui-nav-child">
               <dd><a href='/index/tool/urlToRaw'>urlToRaw</a></dd>
-              <dd><a href='/index/tool/tableToArray'>tableToArray</a></dd>
+              <dd><a href='/index/tool/regArray'>regArray</a></dd>
+              <dd><a href='/index/tool/regTable'>regTable</a></dd>
+              <dd><a href='/index/tool/sqlLog'>sqlLog</a></dd>
             </dl>
           </li>
         </dd>

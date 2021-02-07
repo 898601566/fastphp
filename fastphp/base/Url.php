@@ -2,9 +2,12 @@
 
 namespace fastphp\base;
 
+use app\common\helper\ArrayHelper;
+
 class Url
 {
     use InstanceTrait;
+
     protected $module_controller_action;
 
     /**
@@ -18,7 +21,7 @@ class Url
             return Request::instance()->host;
         }
         $this->module_controller_action = $this->formatRelativePath($relative_path);
-        $url = sprintf('//%s/%s',  Request::instance()->host, $this->module_controller_action);
+        $url = sprintf('//%s/%s', Request::instance()->host, $this->module_controller_action);
         if ($param) {
             $param_str = $this->formatParam($param);
             $url = sprintf("%s?%s", $url, $param_str);
@@ -35,12 +38,19 @@ class Url
     {
         $param_arr = [];
         $param_str = $param;
-        if (is_array($param)) {
+        if (ArrayHelper::is_indexed_array($param)) {
             foreach ($param as $key => $value) {
-                $param_arr[] = sprintf('%s=%s', $key, $value);
+                $param_arr[] = sprintf('%s=%s', $value, 1);
             }
-            $param_str = implode('&', $param_arr);
+        } else {
+            if (is_array($param)) {
+                foreach ($param as $key => $value) {
+                    $param_arr[] = sprintf('%s=%s', $key, $value);
+                }
+            }
         }
+
+        $param_str = implode('&', $param_arr);
         return $param_str;
     }
 
@@ -54,10 +64,11 @@ class Url
         $count = count($arr);
         switch ($count) {
             case 1:
-                $module_controller_action = sprintf("%s/%s/%s",  Request::instance()->module,  Request::instance()->controller, $arr[0]);
+                $module_controller_action =
+                    sprintf("%s/%s/%s", Request::instance()->module, Request::instance()->controller, $arr[0]);
                 break;
             case 2:
-                $module_controller_action = sprintf("%s/%s/%s",  Request::instance()->module, $arr[0], $arr[1]);
+                $module_controller_action = sprintf("%s/%s/%s", Request::instance()->module, $arr[0], $arr[1]);
                 break;
             case 3:
                 $module_controller_action = sprintf("%s/%s/%s", $arr[0], $arr[1], $arr[2]);

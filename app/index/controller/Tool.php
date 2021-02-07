@@ -78,19 +78,70 @@ class Tool extends Controller
         $this->sendHtml($html);
     }
 
-    public function tableToArray()
+    public function regTable()
     {
         $source = Request::instance()->post('source', '');
+        $pattern_str = Request::instance()->post('pattern_str', '.*`(\w+)`.*(\n)');
         $replace_str = Request::instance()->post('replace_str', '"$1"=>"$1",$2');
-        $str =preg_replace("/(.*CREATE.*)/", '', $source);
-        $str =preg_replace("/(.*ENGINE.*)/", '', $str);
-        $str =preg_replace("/(.*KEY.*)/", '', $str);
-        $str =preg_replace("/.*`(\w+)`.*(\n)/", $replace_str, $str);
-        $this->assign('result', "[".$str."]");
+        $str = preg_replace("/(.*CREATE.*)/", '', $source);
+        $str = preg_replace("/(.*ENGINE.*)/", '', $str);
+        $str = preg_replace("/(.*KEY.*)/", '', $str);
+        $str = preg_replace("/{$pattern_str}/", $replace_str, $str);
+        $this->assign('result', $str);
         $this->assign('source', $source);
         $this->assign('replace_str', $replace_str);
+        $this->assign('pattern_str', $pattern_str);
         $html = $this->render();
         $this->sendHtml($html);
+    }
+
+    public function regArray()
+    {
+        $source = Request::instance()->post('source', '');
+        $pattern_str = Request::instance()->post('pattern_str', '.*([\\\'\"]\w+[\\\'\"]).*([\\\'\"]\w+[\\\'\"])*');
+        $replace_str = Request::instance()->post('replace_str', '"$2"=>"$1"');
+        $str = preg_replace("/{$pattern_str}/", $replace_str, $source);
+        $this->assign('result', $str);
+        $this->assign('source', $source);
+        $this->assign('replace_str', $replace_str);
+        $this->assign('pattern_str', $pattern_str);
+        $html = $this->render();
+        $this->sendHtml($html);
+    }
+
+    public function sqlLog()
+    {
+        $file = '/www/logs/mysql/mysql.general.log';
+        $clear = Request::instance()->get('clear', '');
+        if (!empty($clear)) {
+            file_put_contents($file, '');
+            $log[] = '已清空';
+        } else {
+            $log = $this->beautifySqlLog($file);
+        }
+        $this->assign('log', implode('', $log));
+        $html = $this->render();
+        $this->sendHtml($html);
+    }
+
+    protected function beautifySqlLog($filename)
+    {
+        $fp = @fopen($filename, "r") or exit("log文件打不开!");; //打开文件指针，创建文件
+
+        $upstr = ''; //上一次匹配的值
+        $ret = [];
+        while (!feof($fp)) {
+            $str = fgets($fp);
+            if (strpos($str, 'SHOW')
+                || strpos($str, 'Init')
+                || strpos($str, 'PROFILING')) {
+                continue;
+            }
+            $ret[] = $str = preg_replace("/(\d{4}\-\d{2}\-\d{2}).*Query/", "<br>$1", $str);
+        }
+        $ret = str_replace("\n", " ", $ret);
+        @fclose($fp);  //关闭指针
+        return $ret;
     }
 
     public function showColumn()

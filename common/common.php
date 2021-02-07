@@ -11,7 +11,7 @@ function the_print($msg, $red = 1)
         var_export($msg);
         echo "</pre>";
     } else {
-        $msg = $msg == false ? 'false' : str_replace(';<br>', ";<br>", $msg);
+        $msg = $msg == FALSE ? 'false' : str_replace(';<br>', ";<br>", $msg);
         $red = $red ? 'red' : 'black';
         echo "<p style='font-size: 16px; color: {$red}'><b>{$msg}</b></p>";
     }
@@ -83,11 +83,17 @@ function explode_double($subject, $delimiter1, $delimiter2, $clear = 1)
     $subject = explode($delimiter1, $subject);
     $content = [];
     foreach ($subject as $key => $value) {
-        if ($clear || (!empty($value) && false == preg_match('/^\s*$/', $value))) {
+        if ($clear || (!empty($value) && FALSE == preg_match('/^\s*$/', $value))) {
             $content[] = explode($delimiter2, $value);
         }
     }
     return $content;
+}
+
+//css
+function htmltag($tag, $style, $str)
+{
+    return '<' . $tag . ' style="' . $style . '">' . $str . '</' . $tag . '>';
 }
 
 /**
@@ -121,8 +127,8 @@ function sdump($source = '')
             $sql_source = $log['sql'];
             $sql = [];
             foreach ($sql_source as $key => $value) {
-                if (strpos($value, 'SQL') !== false) {
-                    if (strpos($value, 'SHOW') === false) {
+                if (strpos($value, 'SQL') !== FALSE) {
+                    if (strpos($value, 'SHOW') === FALSE) {
                         $sql[] = preg_replace('/(\[.*\])(.+)(\[.*\])/', '$1$3$2', $value);
                     }
                 }
