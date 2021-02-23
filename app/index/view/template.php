@@ -70,10 +70,11 @@
           <li class="layui-nav-item">
             <a href="javascript:void();">工具</a>
             <dl class="layui-nav-child">
-              <dd><a href='/index/tool/urlToRaw'>urlToRaw</a></dd>
-              <dd><a href='/index/tool/regArray'>regArray</a></dd>
-              <dd><a href='/index/tool/regTable'>regTable</a></dd>
-              <dd><a href='/index/tool/sqlLog'>sqlLog</a></dd>
+                <?php foreach ($tool_methods as $key => $value) {
+                    if ($value->name != '__construct') { ?>
+                      <dd><a href='/index/tool/<?php echo $value->name ?>'><?php echo $value->name ?></a></dd>
+                    <?php }
+                } ?>
             </dl>
           </li>
         </dd>

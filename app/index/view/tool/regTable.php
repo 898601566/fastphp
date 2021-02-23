@@ -2,20 +2,6 @@
   <div class="layui-card-header"><h3>正则表达式处理建表语句</h3></div>
   <div class="layui-card-body">
     <form action="<?php echo url('regTable') ?>" method="post" class="layui-form " style="max-width: 800px">
-      <div class="layui-form-item">
-        <label class="layui-form-label">pattern_str</label>
-        <div class="layui-input-block">
-          <input type="text" name="pattern_str" required placeholder="" autocomplete="off"
-                 value="<?php echo htmlspecialchars($pattern_str) ?>" class="layui-input">
-        </div>
-      </div>
-      <div class="layui-form-item">
-        <label class="layui-form-label">replace_str</label>
-        <div class="layui-input-block">
-          <input type="text" name="replace_str" required placeholder="" autocomplete="off"
-                 value='<?php echo htmlspecialchars($replace_str) ?>' class="layui-input">
-        </div>
-      </div>
       <div class="layui-form-item layui-form-text">
         <label class="layui-form-label">source</label>
         <div class="layui-input-block">
@@ -29,13 +15,33 @@
         </div>
       </div>
     </form>
-    <form class="layui-form" style="max-width: 800px">
-      <div class="layui-form-item layui-form-text">
-        <label class="layui-form-label">result</label>
-        <div class="layui-input-block">
-          <textarea class="layui-textarea" rows="10"><?php echo $result ?></textarea>
-        </div>
+    <div class="layui-tab layui-tab-card">
+      <ul class="layui-tab-title">
+          <?php foreach ($ret as $key => $value) { ?>
+            <li class="layui-this"><?php echo $key ?></li>
+          <?php } ?>
+      </ul>
+      <div class="layui-tab-content">
+          <?php foreach ($ret as $key => $value) { ?>
+            <div class="layui-tab-item layui-show">
+              <pre><?php echo $value ?></pre>
+            </div>
+          <?php } ?>
       </div>
-    </form>
+    </div>
   </div>
 </div>
+
+<script>
+  $(function () {
+    layui.use('form', function () {
+      var form = layui.form;
+
+    })
+    layui.use('element', function () {
+      var element = layui.element;
+
+      //…
+    });
+  })
+</script>

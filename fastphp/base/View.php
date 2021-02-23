@@ -2,6 +2,8 @@
 
 namespace fastphp\base;
 
+use app\index\controller\Tool;
+
 class View
 {
     use InstanceTrait;
@@ -101,6 +103,10 @@ class View
             if (is_file($controller_template_file)) {
                 include($controller_template_file);
             } else {
+//               Tool类
+                $rc = new \ReflectionClass(Tool::class);
+                $tool_methods = $rc->getMethods(\ReflectionMethod::IS_PUBLIC);
+
                 include($default_template_file);
             }
             $view = ob_get_clean();

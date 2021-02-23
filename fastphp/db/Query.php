@@ -67,7 +67,7 @@ class Query
                     $this->where($condition[0], $condition[1], $condition[2]);
                 }
             } else {
-                if (!empty($method) && !empty($value)) {
+                if (!empty($method) && isset($value)) {
                     $bind_key = $this->getBindKey($where, __FUNCTION__);
                     switch ($method) {
                         case 'in':
@@ -240,7 +240,8 @@ class Query
     }
 
     /**
-     *  查询数据列表
+     * 查询数据列表
+     * @return Collection
      */
     public function fetchAll()
     {

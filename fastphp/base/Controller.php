@@ -31,7 +31,7 @@ class Controller
      * @param type $key
      * @param type $value
      */
-    public function assign($key, $value = [])
+    protected function assign($key, $value = [])
     {
         $this->_view->assign($key, $value);
     }
@@ -40,7 +40,7 @@ class Controller
      * 渲染视图
      * @param array $source
      */
-    public function render($action_name = '', $variable = [])
+    protected function render($action_name = '', $variable = [])
     {
         $view = $this->_view->render($action_name, $variable);
         return $view;
@@ -51,7 +51,7 @@ class Controller
      * @param $content
      * @param int $code
      */
-    public function sendHtml($content = '', $code = 0)
+    protected function sendHtml($content = '', $code = 0)
     {
         $this->_response->html($content, $code);
     }
@@ -61,7 +61,7 @@ class Controller
      * @param $content
      * @param int $code
      */
-    public function sendJson($content, $code = 0)
+    protected function sendJson($content, $code = 0)
     {
         $this->_response->json($content, $code);
     }
@@ -71,7 +71,7 @@ class Controller
      * @param $content
      * @param int $code
      */
-    public function html($content = '', $code = 0)
+    protected function html($content = '', $code = 0)
     {
         $this->_response->html($content, $code);
     }
@@ -81,7 +81,7 @@ class Controller
      * @param $content
      * @param int $code
      */
-    public function json($content, $code = 0)
+    protected function json($content, $code = 0)
     {
         $this->_response->json($content, $code);
     }

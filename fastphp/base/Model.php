@@ -26,6 +26,8 @@ class Model implements \ArrayAccess
 
     protected static $queryInstance;
 
+    protected static $data = [];
+
     public function __construct()
     {
         $queryInstance = $this->getQueryInstance();
@@ -34,7 +36,7 @@ class Model implements \ArrayAccess
             // 获取模型类名称
             $model_name = get_class($this);
             // 删除类名最后的 Model 字符
-            if (false == strpos($model_name, 'Model')) {
+            if (FALSE == strpos($model_name, 'Model')) {
                 $model_name = substr($model_name, 0, -5);
             }
             // 数据库表名与类名一致
@@ -88,6 +90,16 @@ class Model implements \ArrayAccess
         unset($this->data[$name], $this->relation[$name]);
     }
 
+    /**
+     * @param array $options
+     * @return static
+     */
+    public static function instance($options = [])
+    {
+
+        return new static();
+    }
+
     // ArrayAccess
     public function offsetSet($name, $value)
     {
@@ -122,7 +134,9 @@ class Model implements \ArrayAccess
     public function __call($method, $args)
     {
         $queryInstance = $this->getQueryInstance();
-        return call_user_func_array([$queryInstance, $method], $args);
+        $res = call_user_func_array([$queryInstance, $method], $args);
+        static::$queryInstance = NULL;
+        return $res;
     }
 
     /**
@@ -142,6 +156,7 @@ class Model implements \ArrayAccess
      */
     public function resultSet($data)
     {
+        $this->data = $data;
         if (!empty($data)) {
             foreach ($data as $key => $value) {
                 $this->$key = $value;
@@ -150,5 +165,16 @@ class Model implements \ArrayAccess
         return $this;
     }
 
+    /**
+     * 处理搜索结果
+     */
+    public function isEmpty()
+    {
+        return !empty($this->data) ? FALSE : TRUE;
+    }
 
+    public function toArray()
+    {
+        return $this->data;
+    }
 }
