@@ -6,7 +6,7 @@
     "phpfastcache/phpfastcache": "^7.1",
     "viest/php-ext-xlswriter-ide-helper": "dev-master",
     "guzzlehttp/guzzle": "^7.2",
-    "alex-lee/php-helper": "^0.0.1"
+    "alex-lee/php-helper": "^1.0.0"
   },
   "repositories": [
     {

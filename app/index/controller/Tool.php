@@ -3,7 +3,6 @@
 namespace app\index\controller;
 
 use common\Http;
-use fastphp\base\Config;
 use fastphp\base\Controller;
 use fastphp\base\Request;
 use Helper\ArrayHelper;
@@ -71,9 +70,9 @@ class Tool extends Controller
     }
 
     /**
-     * 解析创建语句
+     * 解构表创建语句
      */
-    public function regTable()
+    public function deconstructCreateTable()
     {
         $source = Request::instance()->post('source', '');
         $pattern_str = '.*`(\w+)`\s(.*?)[\s\(].*(\n)';
@@ -109,23 +108,32 @@ class Tool extends Controller
             $hyperf_request_str .= " * @RequestParam(n=\"{$field}\",t=\"{$php_type}\",d=\"{$comment}\",e=\"{$example}\",r=false)\n";
             $hyperf_responce_str .= " * @ResponseParam(n=\"list.0.{$field}\",t=\"{$php_type}\",d=\"{$comment}\",e=\"{$example}\",)\n";
         }
-        $ret = compact('field_key_str','field_map_str','hyperf_request_str','hyperf_responce_str');
+        $ret = compact('field_key_str', 'field_map_str', 'hyperf_request_str', 'hyperf_responce_str');
         $this->assign('source', $source);
         $this->assign('ret', $ret);
         $html = $this->render();
         $this->sendHtml($html);
     }
 
-    public function regArray()
+    /**
+     * 解构数组
+     */
+    public function deconstructArray()
     {
         $source = Request::instance()->post('source', '');
-        $pattern_str = Request::instance()->post('pattern_str', '.*([\\\'\"]\w+[\\\'\"]).*([\\\'\"]\w+[\\\'\"])*');
-        $replace_str = Request::instance()->post('replace_str', '"$2"=>"$1"');
-        $str = preg_replace("/{$pattern_str}/", $replace_str, $source);
-        $this->assign('result', $str);
+
+        $replace_str = Request::instance()->post('replace_str', "'$1'=>'$2'");
+        $pattern_str = <<<EOF
+.*?['"](.+)['"].*?['"](.+)['"].*?
+EOF;
+        $key_to_key = preg_replace("/{$pattern_str}/", "'$1'=>'$1'", $source);
+        $key_to_value = preg_replace("/{$pattern_str}/", "'$1'=>'$2'", $source);
+        $value_to_value = preg_replace("/{$pattern_str}/", "'$2'=>'$2'", $source);
+        $value_to_key = preg_replace("/{$pattern_str}/", "'$2'=>'$1'", $source);
+        //输出
+        $ret = compact('key_to_key', 'key_to_value', 'value_to_value', 'value_to_key');
         $this->assign('source', $source);
-        $this->assign('replace_str', $replace_str);
-        $this->assign('pattern_str', $pattern_str);
+        $this->assign('ret', $ret);
         $html = $this->render();
         $this->sendHtml($html);
     }

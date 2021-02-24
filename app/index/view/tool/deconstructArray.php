@@ -1,7 +1,7 @@
 <div class="layui-card">
-  <div class="layui-card-header"><h3>正则表达式处理建表语句</h3></div>
+  <div class="layui-card-header"><h3>正则表达式处理PHP数组</h3></div>
   <div class="layui-card-body">
-    <form action="<?php echo url('regTable') ?>" method="post" class="layui-form " style="max-width: 800px">
+    <form action="<?php echo url('deconstructArray') ?>" method="post" class="layui-form " style="max-width: 800px">
       <div class="layui-form-item layui-form-text">
         <label class="layui-form-label">source</label>
         <div class="layui-input-block">
@@ -18,12 +18,12 @@
     <div class="layui-tab layui-tab-card">
       <ul class="layui-tab-title">
           <?php foreach ($ret as $key => $value) { ?>
-            <li class="layui-this"><?php echo $key ?></li>
+            <li <?php echo $key == array_keys($ret)[0] ? 'class="layui-this"' : '' ?>><?php echo $key ?></li>
           <?php } ?>
       </ul>
       <div class="layui-tab-content">
           <?php foreach ($ret as $key => $value) { ?>
-            <div class="layui-tab-item layui-show">
+            <div class="layui-tab-item <?php echo $key == array_keys($ret)[0] ? 'layui-show' : '' ?>">
               <pre><?php echo $value ?></pre>
             </div>
           <?php } ?>
@@ -31,7 +31,6 @@
     </div>
   </div>
 </div>
-
 <script>
   $(function () {
     layui.use('form', function () {
