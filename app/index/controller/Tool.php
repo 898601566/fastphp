@@ -3,9 +3,10 @@
 namespace app\index\controller;
 
 use common\Http;
+use fastphp\base\Config;
 use fastphp\base\Controller;
 use fastphp\base\Request;
-use Helper\ArrayHelper;
+use Helper\StringHelper;
 
 class Tool extends Controller
 {
@@ -84,12 +85,12 @@ class Tool extends Controller
         $comment_arr = array_filter(explode("\n", $str));
         $str = preg_replace("/{$pattern_str}/", '$1,$2$3', $str);
         $field_type_arr = array_filter(explode("\n", $str));
-        $field_key_str = $field_map_str = $hyperf_request_str = $hyperf_responce_str = '';
+        $field_key_str = $field_map_str = $hyperf_request_str = $hyperf_responce_str = $query_str = '';
         foreach ($comment_arr as $key => $value) {
             $field_type_arr[$key] = explode(",", $field_type_arr[$key]);
             $field = $field_type_arr[$key][0];
             $type = $field_type_arr[$key][1];
-            $php_type = sql_type_to_php_type($type);
+            $php_type = StringHelper::sqlTypeToPhpType($type);
 
             $value = strstr($value, 'COMMENT');
             $comment = preg_replace("/.*'(.*)'.*/", '$1', $value);
@@ -107,8 +108,10 @@ class Tool extends Controller
             $field_map_str .= "'$field'=>'$comment'\n";
             $hyperf_request_str .= " * @RequestParam(n=\"{$field}\",t=\"{$php_type}\",d=\"{$comment}\",e=\"{$example}\",r=false)\n";
             $hyperf_responce_str .= " * @ResponseParam(n=\"list.0.{$field}\",t=\"{$php_type}\",d=\"{$comment}\",e=\"{$example}\",)\n";
+            $query_str .= "&$field=$comment";
         }
-        $ret = compact('field_key_str', 'field_map_str', 'hyperf_request_str', 'hyperf_responce_str');
+        $query_str = substr($query_str, 1);
+        $ret = compact('field_key_str', 'field_map_str', 'hyperf_request_str', 'hyperf_responce_str', 'query_str');
         $this->assign('source', $source);
         $this->assign('ret', $ret);
         $html = $this->render();
@@ -130,8 +133,9 @@ EOF;
         $key_to_value = preg_replace("/{$pattern_str}/", "'$1'=>'$2'", $source);
         $value_to_value = preg_replace("/{$pattern_str}/", "'$2'=>'$2'", $source);
         $value_to_key = preg_replace("/{$pattern_str}/", "'$2'=>'$1'", $source);
+        $query_str = preg_replace("/{$pattern_str}/", "&$1=$2", $source);
         //输出
-        $ret = compact('key_to_key', 'key_to_value', 'value_to_value', 'value_to_key');
+        $ret = compact('key_to_key', 'key_to_value', 'value_to_value', 'value_to_key','query_str');
         $this->assign('source', $source);
         $this->assign('ret', $ret);
         $html = $this->render();

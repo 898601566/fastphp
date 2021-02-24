@@ -15,32 +15,38 @@
         </div>
       </div>
     </form>
-    <form class="layui-form" style="max-width: 800px">
-      <div class="layui-form-item layui-form-text">
-        <label class="layui-form-label">result</label>
-        <div class="layui-input-block">
-          <textarea class="layui-textarea" rows="10"><?php echo $result ?></textarea>
+    <div class="layui-tab layui-tab-card">
+      <ul class="layui-tab-title">
+        <li class="layui-this">转换后字符串</li>
+        <li>转换后表格</li>
+      </ul>
+      <div class="layui-tab-content">
+        <div class="layui-tab-item layui-show">
+          <pre><?php echo $result ?></pre>
+        </div>
+        <div class="layui-tab-item">
+          <table class="layui-table">
+            <thead>
+            <tr>
+              <th>#</th>
+              <th>参数</th>
+              <th>实例</th>
+              <!--          <th>注释</th>-->
+            </tr>
+            </thead>
+            <tbody>
+            <?php foreach ($print_arr as $key => $value) { ?>
+              <tr>
+                <th scope="row"><?php echo $key; ?></th>
+                <td><?php echo !empty($value[0]) ? htmlentities($value[0]) : ''; ?></td>
+                <td><?php echo !empty($value[1]) ? htmlentities($value[1]) : ''; ?></td>
+              </tr>
+            <?php } ?>
+            </tbody>
+          </table>
         </div>
       </div>
-    </form>
-    <table class="layui-table">
-      <thead>
-      <tr>
-        <th>#</th>
-        <th>参数</th>
-        <th>实例</th>
-        <!--          <th>注释</th>-->
-      </tr>
-      </thead>
-      <tbody>
-      <?php foreach ($print_arr as $key => $value) { ?>
-        <tr>
-          <th scope="row"><?php echo $key; ?></th>
-          <td><?php echo !empty($value[0]) ? htmlentities($value[0]) : ''; ?></td>
-          <td><?php echo !empty($value[1]) ? htmlentities($value[1]) : ''; ?></td>
-        </tr>
-      <?php } ?>
-      </tbody>
-    </table>
+    </div>
+
   </div>
 </div>
