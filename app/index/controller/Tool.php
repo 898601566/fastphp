@@ -96,7 +96,22 @@ class Tool extends Controller
             $comment = preg_replace("/.*'(.*)'.*/", '$1', $value);
             $comment = !empty($comment) ? $comment : $field;
 
-            $example = $php_type == 'string' ? $comment : 1;
+            //example
+            switch ($php_type) {
+                case 'string':
+                    if (in_array($field, ['created_at', 'updated_at'])) {
+                        $example = date("Y-m-d H:i:s");
+                    } else {
+                        $example = $comment;
+                    }
+                    break;
+                case 'float':
+                    $example = 1.0;
+                    break;
+                case 'int':
+                    $example = 1;
+                    break;
+            }
 
             $ret[$key] = [
                 'field' => $field,
