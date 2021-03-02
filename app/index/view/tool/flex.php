@@ -1,7 +1,7 @@
 <style>
     .flex-parent {
         border: solid 1px;
-        width: 330px;
+        width: 800px;
         height: 330px;
         display: flex;
         /*flex | inline-flex; */
@@ -19,12 +19,14 @@
     }
     .my-flex-children {
         display: flex;
-        border: solid 1px;
-        flex-direction: column;
-        width: 100px;
+        border: solid 1px red;
+        box-sizing: border-box;
+        flex-basis: 100px;
         height: 100px;
-        /*flex-grow: 0;*/
-        /*flex-shrink: 1;*/
+        align-items: center;
+        justify-content: center;
+        /*flex-grow: 1;*/
+        flex-shrink: 1;
         /*flex-basis: auto;*/
         /*flex: none | [ <'flex-grow'> <'flex-shrink'>? || <'flex-basis'> ]*/
         /*align-self: auto | flex-start | flex-end | center | baseline | stretch;*/
@@ -49,13 +51,13 @@
   <div class="my-flex-children">
     6
   </div>
-  <div class="my-flex-children">
+  <div class="my-flex-children" style="order: 3; flex-basis: 300px">
     7
   </div>
-  <div class="my-flex-children" style="order: 2">
+  <div class="my-flex-children" style="order: 2; flex-basis: 200px">
     8
   </div>
-  <div class="my-flex-children" style="order: 1">
+  <div class="my-flex-children" style="order: 1;flex-basis: 100px" >
     9
   </div>
 </div>

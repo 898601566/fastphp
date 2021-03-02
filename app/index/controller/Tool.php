@@ -106,7 +106,9 @@ class Tool extends Controller
             ];
             $field_key_str .= "'$field'=>'$field'\n";
             $field_map_str .= "'$field'=>'$comment'\n";
-            $hyperf_request_str .= " * @RequestParam(n=\"{$field}\",t=\"{$php_type}\",d=\"{$comment}\",e=\"{$example}\",r=false)\n";
+            if (FALSE == in_array($field, ['created_at', 'updated_at'])) {
+                $hyperf_request_str .= " * @RequestParam(n=\"{$field}\",t=\"{$php_type}\",d=\"{$comment}\",e=\"{$example}\",r=true)\n";
+            }
             $hyperf_responce_str .= " * @ResponseParam(n=\"list.0.{$field}\",t=\"{$php_type}\",d=\"{$comment}\",e=\"{$example}\",)\n";
             $query_str .= "&$field=$comment";
         }
@@ -135,7 +137,7 @@ EOF;
         $value_to_key = preg_replace("/{$pattern_str}/", "'$2'=>'$1'", $source);
         $query_str = preg_replace("/{$pattern_str}/", "&$1=$2", $source);
         //输出
-        $ret = compact('key_to_key', 'key_to_value', 'value_to_value', 'value_to_key','query_str');
+        $ret = compact('key_to_key', 'key_to_value', 'value_to_value', 'value_to_key', 'query_str');
         $this->assign('source', $source);
         $this->assign('ret', $ret);
         $html = $this->render();

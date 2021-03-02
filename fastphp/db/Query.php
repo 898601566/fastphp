@@ -5,7 +5,6 @@ namespace fastphp\db;
 use common\exception\BaseException;
 use fastphp\base\Collection;
 use fastphp\base\Model;
-use PDOStatement;
 
 class Query
 {
@@ -36,8 +35,8 @@ class Query
     protected $pdo_object;
     // 数据库主键
     protected $primary = 'id';
-    private $last_sql = '';
-    private $source_sql = '';
+    private $last_sql = [];
+    private $source_sql = [];
     // WHERE和ORDER拼装后的条件
     private $where_str = '';
     private $join_str = '';
@@ -59,7 +58,7 @@ class Query
     public function where($where, $method = '', $value = '')
     {
         if ($where) {
-            if (strpos($this->where_str, 'WHERE') == false) {
+            if (strpos($this->where_str, 'WHERE') == FALSE) {
                 $this->where_str .= ' WHERE ';
             }
             if (is_array($where)) {
@@ -101,7 +100,7 @@ class Query
      * @param string $type
      * @return $this
      */
-    public function join($join, $condition = null, $type = 'INNER')
+    public function join($join, $condition = NULL, $type = 'INNER')
     {
         $this->join_str = sprintf("%s %s %s %s %s ", $type, 'join', $join, 'on', $condition);
         return $this;
@@ -326,8 +325,8 @@ class Query
             $sttmnt->bindValue($bind, $value);
             $binds[$bind] = "'$value'";
         }
-        $this->last_sql = strtr($sttmnt->queryString, $binds);
-        $this->source_sql = [
+        $this->last_sql[] = strtr($sttmnt->queryString, $binds);
+        $this->source_sql[] = [
             $sttmnt->queryString,
             $this->bind
         ];
@@ -359,7 +358,8 @@ class Query
         if ($sttmnt->execute()) {
             return $this->pdo_object->lastInsertId();
         } else {
-            BaseException::instance()->throwException('query', json_encode($sttmnt->errorInfo(), JSON_UNESCAPED_UNICODE));
+            BaseException::instance()
+                         ->throwException('query', json_encode($sttmnt->errorInfo(), JSON_UNESCAPED_UNICODE));
         }
     }
 

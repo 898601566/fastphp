@@ -31,23 +31,30 @@
         /*flex-basis: auto;*/
         /*flex: none | [ <'flex-grow'> <'flex-shrink'>? || <'flex-basis'> ]*/
         /*align-self: auto | flex-start | flex-end | center | baseline | stretch;*/
+        overflow: hidden;
+    }
+    .text{
+        /*省略号*/
+        overflow: hidden;
+        white-space:pre-wrap;
+        text-overflow: ellipsis;
     }
 </style>
 <div class="flex-parent">
-  <div class="my-flex-children" >
-    1
+  <div class="my-flex-children">
+    <p class="text">11111111111111111111111111111111111</p>
   </div>
   <div class="my-flex-children" style="order: 12">
-    2
+    22222222222222222222222222222222222
   </div>
   <div class="my-flex-children">
-    3
+    33333333333333333333333333333333333
   </div>
   <div class="my-flex-children">
-    4
+    44444444444444444444444444444444444
   </div>
   <div class="my-flex-children">
-    5
+    55555555555555555555555555555555555
   </div>
   <div class="my-flex-children">
     6
