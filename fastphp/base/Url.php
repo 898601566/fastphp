@@ -2,7 +2,7 @@
 
 namespace fastphp\base;
 
-use common\helper\ArrayHelper;
+use Helper\ArrayHelper;
 
 class Url
 {

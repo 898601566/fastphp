@@ -3,6 +3,7 @@
 namespace app\index\controller;
 
 use common\Http;
+use common\template\Doclever;
 use fastphp\base\Config;
 use fastphp\base\Controller;
 use fastphp\base\Request;
@@ -76,63 +77,219 @@ class Tool extends Controller
     public function deconstructCreateTable()
     {
         $source = Request::instance()->post('source', '');
-        $pattern_str = '.*`(\w+)`\s(.*?)[\s\(].*(\n)';
-        $replace_str = '$1,$2$3';
-        $str = preg_replace("/(.*CREATE.*)/", '', $source);
-        $str = preg_replace("/(.*ENGINE.*)/", '', $str);
-        $str = preg_replace("/(.*KEY.*)/", '', $str);
         $ret = [];
-        $comment_arr = array_filter(explode("\n", $str));
-        $str = preg_replace("/{$pattern_str}/", '$1,$2$3', $str);
-        $field_type_arr = array_filter(explode("\n", $str));
-        $field_key_str = $field_map_str = $hyperf_request_str = $hyperf_responce_str = $query_str = '';
-        foreach ($comment_arr as $key => $value) {
-            $field_type_arr[$key] = explode(",", $field_type_arr[$key]);
-            $field = $field_type_arr[$key][0];
-            $type = $field_type_arr[$key][1];
-            $php_type = StringHelper::sqlTypeToPhpType($type);
+        if (!empty($source)) {
+            $pattern_str = '.*`(\w+)`\s(.*?)[\s\(].*(\n?)';
+            $replace_str = '$1,$2$3';
+            $str = preg_replace("/(.*CREATE TABLE.*)/i", '', $source);
+            $str = preg_replace("/(.*ENGINE.*)/", '', $str);
+            $str = preg_replace("/(.*KEY.*)/", '', $str);
+            $str = preg_replace("/(.*primary key.*)/i", '', $str);
 
-            $value = strstr($value, 'COMMENT');
-            $comment = preg_replace("/.*'(.*)'.*/", '$1', $value);
-            $comment = !empty($comment) ? $comment : $field;
+            $str_arr = array_filter(explode("\n", $str), function ($child_str) {
+                return strlen($child_str) > 3;
+            });
 
-            //example
-            switch ($php_type) {
-                case 'string':
-                    if (in_array($field, ['created_at', 'updated_at'])) {
-                        $example = date("Y-m-d H:i:s");
-                    } else {
-                        $example = $comment;
-                    }
-                    break;
-                case 'float':
-                    $example = 1.0;
-                    break;
-                case 'int':
-                    $example = 1;
-                    break;
+            $apidoc = $field_key_str = $field_map_str = $hyperf_request_str = $hyperf_responce_str = $query_str = '';
+            foreach ($str_arr as $key => $value) {
+                $str = preg_replace("/{$pattern_str}/", '$1,$2$3', $value);
+                $str = explode(",", $str);
+                $field = $str[0];
+                $type = $str[1];
+                $php_type = StringHelper::sqlTypeToPhpType($type);
+
+                $value = strstr($value, 'COMMENT');
+                $comment = preg_replace("/.*'(.*)'.*/", '$1', $value);
+                $comment = !empty($comment) ? $comment : $field;
+
+                //example
+                switch ($php_type) {
+                    case 'string':
+                        if (in_array($field, ['created_at', 'updated_at']) ||
+                            FALSE !== strpos($type, 'date')) {
+                            $example = date("Y-m-d H:i:s");
+                        } else {
+                            $example = $comment;
+                        }
+                        break;
+                    case 'float':
+                        $example = 1.11;
+                        break;
+                    case 'int':
+                        $example = 0;
+                        break;
+                }
+
+                $ret[$key] = [
+                    'field' => $field,
+                    'type' => $type,
+                    'php_type' => $php_type,
+                    'comment' => $comment,
+                    'example' => $example,
+                ];
+                $field_key_str .= "'$field'=>'$field'\n";
+                $field_map_str .= "'$field'=>'$comment'\n";
+                if (FALSE == in_array($field, ['created_at', 'updated_at'])) {
+                    $hyperf_request_str .= " * @RequestParam(n=\"{$field}\",t=\"{$php_type}\",d=\"{$comment}\",e=\"{$example}\",r=true)\n";
+                }
+                $hyperf_responce_str .= " * @ResponseParam(n=\"list.0.{$field}\",t=\"{$php_type}\",d=\"{$comment}\",e=\"{$example}\",)\n";
+                $apidoc .= "@Returned(\"$field\",type=\"$type\",default=\"$example\",desc=\"$comment\")\n";
+                $query_str .= "&$field=$comment";
             }
-
-            $ret[$key] = [
-                'field' => $field,
-                'type' => $type,
-                'php_type' => $php_type,
-                'comment' => $comment,
-            ];
-            $field_key_str .= "'$field'=>'$field'\n";
-            $field_map_str .= "'$field'=>'$comment'\n";
-            if (FALSE == in_array($field, ['created_at', 'updated_at'])) {
-                $hyperf_request_str .= " * @RequestParam(n=\"{$field}\",t=\"{$php_type}\",d=\"{$comment}\",e=\"{$example}\",r=true)\n";
-            }
-            $hyperf_responce_str .= " * @ResponseParam(n=\"list.0.{$field}\",t=\"{$php_type}\",d=\"{$comment}\",e=\"{$example}\",)\n";
-            $query_str .= "&$field=$comment";
+            $doclever = $this->doclever($ret);
+            $param_where = $this->getParamWhere($ret);
+            $query_str = substr($query_str, 1);
+            $ret = compact('apidoc', 'field_key_str', 'field_map_str', 'hyperf_request_str',
+                'hyperf_responce_str', 'query_str', 'param_where');
         }
-        $query_str = substr($query_str, 1);
-        $ret = compact('field_key_str', 'field_map_str', 'hyperf_request_str', 'hyperf_responce_str', 'query_str');
         $this->assign('source', $source);
         $this->assign('ret', $ret);
         $html = $this->render();
         $this->sendHtml($html);
+    }
+
+    /**
+     * 解构变量词
+     */
+    public function deconstructParam()
+    {
+        $source = Request::instance()->post('source', '');
+        $ret = [];
+        if (!empty($source)) {
+            $ret['驼峰'] = StringHelper::camelize($source);
+            $ret['大写驼峰'] = strtoupper(StringHelper::camelize($source));
+            $ret['小写驼峰'] = strtolower(StringHelper::camelize($source));
+            $ret['下划线'] = StringHelper::uncamelize($source);
+            $ret['大写下划线'] = strtoupper(StringHelper::uncamelize($source));
+            $ret['小写下划线'] = strtolower(StringHelper::uncamelize($source));
+        }
+        $this->assign('source', $source);
+        $this->assign('ret', $ret);
+        $html = $this->render();
+        $this->sendHtml($html);
+    }
+
+    /**
+     * 生成ParamWhere文档
+     */
+    protected function getParamWhere($source)
+    {
+        $str = '';
+        foreach ($source as $key => $value) {
+            switch (TRUE) {
+                case $value['type'] == 'timestamp' || $value['type'] == 'datetime' ||
+                     FALSE !== strpos($value['field'], 'date') ||
+                     FALSE !== strpos($value['field'], 'time'):
+                    $str .= <<<EOF
+        if (isset(\$params['{$value['field']}'])) {
+            if (is_array(\$params['{$value['field']}'])) {
+                \$where[] = [\$alias . '{$value['field']}', 'in', \$params['{$value['field']}']];
+            } else {
+                \$where[] = [\$alias . '{$value['field']}', '=', \$params['{$value['field']}']];
+            }
+        }
+EOF;
+                    $str .= <<<EOF
+        if (isset(\$params['{$value['field']}_start'])) {
+                \$where[] = [\$alias . '{$value['field']}', '>=', \$params['{$value['field']}_start']];
+        }
+EOF;
+                    $str .= <<<EOF
+        if (isset(\$params['{$value['field']}_end'])) {
+                \$where[] = [\$alias . '{$value['field']}', '<=', \$params['{$value['field']}_end']];
+        }
+EOF;
+                    break;
+                case $value['php_type'] == 'string':
+                    $str .= <<<EOF
+        if (isset(\$params['{$value['field']}'])) {
+            if (is_array(\$params['{$value['field']}'])) {
+                \$where[] = [\$alias . '{$value['field']}', 'in', \$params['{$value['field']}']];
+            } else {
+                \$where[] = [\$alias . '{$value['field']}', 'like', "%{\$params['{$value['field']}']}%"];
+            }
+        }
+EOF;
+                    break;
+                default:
+                    $str .= <<<EOF
+        if (isset(\$params['{$value['field']}'])) {
+            if (is_array(\$params['{$value['field']}'])) {
+                \$where[] = [\$alias . '{$value['field']}', 'in', \$params['{$value['field']}']];
+            } else {
+                \$where[] = [\$alias . '{$value['field']}', '=', \$params['{$value['field']}']];
+            }
+        }
+EOF;
+                    break;
+            }
+        }
+        return $str;
+    }
+
+    /**
+     * 生成doclever文档
+     */
+    protected function doclever($source)
+    {
+        $ret = [];
+        $doclever = new Doclever();
+        $template = $doclever->template;
+        $queryParam = $bodyParam = $outParam = '';
+        foreach ($source as $key => $value) {
+            $queryParam .= <<<EOF
+            {
+                    "name": "{$value['field']}",
+                    "must": 1,
+                    "remark": "{$value['comment']}",
+                    "value": {
+                    "type": 0,
+                    "status": "",
+                    "data": [
+                        {
+                            "value": "{$value['example']}",
+                            "remark": ""
+                        }
+                    ]
+                    }
+            },
+EOF;
+            $bodyParam .= <<<EOF
+            {
+                  "name": "{$value['field']}",
+                  "type": 0,
+                  "must": 1,
+                  "remark": "{$value['comment']}",
+                  "value": {
+                      "type": 0,
+                      "data": [
+                        {
+                            "value": "{$value['example']}",
+                            "remark": ""
+                        }
+                      ],
+                      "status": ""
+                  }
+              },
+EOF;
+            $outParam .= <<<EOF
+            {
+                  "name": "{$value['field']}",
+                  "type": 0,
+                  "remark": "{$value['comment']}",
+                  "must": 1,
+                  "mock": "{$value['example']}"
+            },
+EOF;
+        }
+        $template = str_replace('<queryParam>', rtrim($queryParam, ','),
+            $template);
+        $template = str_replace('<bodyParam>', rtrim($bodyParam, ','),
+            $template);
+        $template = str_replace('<outParam>', rtrim($outParam, ','),
+            $template);
+        file_put_contents(APP_PATH . "public/doclever/table.json", $template);
+        return TRUE;
     }
 
     /**
