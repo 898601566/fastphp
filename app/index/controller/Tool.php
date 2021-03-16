@@ -90,7 +90,7 @@ class Tool extends Controller
                 return strlen($child_str) > 3;
             });
 
-            $apidoc = $field_key_str = $field_map_str = $hyperf_request_str = $hyperf_responce_str = $query_str = '';
+            $apidoc = $hyperf_request_str = $hyperf_responce_str = $query_str = '';
             foreach ($str_arr as $key => $value) {
                 $str = preg_replace("/{$pattern_str}/", '$1,$2$3', $value);
                 $str = explode(",", $str);
@@ -127,8 +127,6 @@ class Tool extends Controller
                     'comment' => $comment,
                     'example' => $example,
                 ];
-                $field_key_str .= "'$field'=>'$field'\n";
-                $field_map_str .= "'$field'=>'$comment'\n";
                 if (FALSE == in_array($field, ['created_at', 'updated_at'])) {
                     $hyperf_request_str .= " * @RequestParam(n=\"{$field}\",t=\"{$php_type}\",d=\"{$comment}\",e=\"{$example}\",r=true)\n";
                 }
@@ -138,6 +136,8 @@ class Tool extends Controller
             }
             $doclever = $this->doclever($ret);
             $param_where = $this->getParamWhere($ret);
+            $field_key_str = $this->getFieldParam($ret);
+            $field_map_str = $this->getFieldMapParam($ret);
             $query_str = substr($query_str, 1);
             $ret = compact('apidoc', 'field_key_str', 'field_map_str', 'hyperf_request_str',
                 'hyperf_responce_str', 'query_str', 'param_where');
@@ -156,6 +156,7 @@ class Tool extends Controller
         $source = Request::instance()->post('source', '');
         $ret = [];
         if (!empty($source)) {
+            $ret['首字母大写驼峰'] = ucfirst(StringHelper::camelize($source));
             $ret['驼峰'] = StringHelper::camelize($source);
             $ret['大写驼峰'] = strtoupper(StringHelper::camelize($source));
             $ret['小写驼峰'] = strtolower(StringHelper::camelize($source));
@@ -170,6 +171,33 @@ class Tool extends Controller
     }
 
     /**
+     * 生成getFieldParam文档
+     */
+    protected function getFieldParam($source)
+    {
+        $str1 = '';
+        $str2 = '';
+        foreach ($source as $key => $value) {
+            $str1 .= "'{$value['field']},'\n";
+            $str2 .= "'{$value['field']}'=>'{$value['field']}'\n";
+        }
+        return $str1."\n".$str2;
+    }
+
+    /**
+     * 生成getFieldParam文档
+     */
+    protected function getFieldMapParam($source)
+    {
+        $str = '';
+        foreach ($source as $key => $value) {
+            $str .= "'{$value['field']}'=>'{$value['comment']}'\n";
+        }
+        return $str;
+    }
+
+
+    /**
      * 生成ParamWhere文档
      */
     protected function getParamWhere($source)
@@ -181,7 +209,7 @@ class Tool extends Controller
                      FALSE !== strpos($value['field'], 'date') ||
                      FALSE !== strpos($value['field'], 'time'):
                     $str .= <<<EOF
-        if (isset(\$params['{$value['field']}'])) {
+        if (!empty(\$params['{$value['field']}'])) {
             if (is_array(\$params['{$value['field']}'])) {
                 \$where[] = [\$alias . '{$value['field']}', 'in', \$params['{$value['field']}']];
             } else {
@@ -190,19 +218,19 @@ class Tool extends Controller
         }
 EOF;
                     $str .= <<<EOF
-        if (isset(\$params['{$value['field']}_start'])) {
+        if (!empty(\$params['{$value['field']}_start'])) {
                 \$where[] = [\$alias . '{$value['field']}', '>=', \$params['{$value['field']}_start']];
         }
 EOF;
                     $str .= <<<EOF
-        if (isset(\$params['{$value['field']}_end'])) {
+        if (!empty(\$params['{$value['field']}_end'])) {
                 \$where[] = [\$alias . '{$value['field']}', '<=', \$params['{$value['field']}_end']];
         }
 EOF;
                     break;
                 case $value['php_type'] == 'string':
                     $str .= <<<EOF
-        if (isset(\$params['{$value['field']}'])) {
+        if (!empty(\$params['{$value['field']}'])) {
             if (is_array(\$params['{$value['field']}'])) {
                 \$where[] = [\$alias . '{$value['field']}', 'in', \$params['{$value['field']}']];
             } else {
@@ -213,7 +241,7 @@ EOF;
                     break;
                 default:
                     $str .= <<<EOF
-        if (isset(\$params['{$value['field']}'])) {
+        if (!empty(\$params['{$value['field']}'])) {
             if (is_array(\$params['{$value['field']}'])) {
                 \$where[] = [\$alias . '{$value['field']}', 'in', \$params['{$value['field']}']];
             } else {
