@@ -18,22 +18,31 @@
     <div class="layui-tab layui-tab-card">
       <ul class="layui-tab-title">
           <?php foreach ($ret as $key => $value) { ?>
-            <li <?php echo $key == array_keys($ret)[0] ? 'class="layui-this"' : '' ?>><?php echo $key ?></li>
+            <li class="<?php echo $key == array_keys($ret)[0] ?
+                'layui-this' : '' ?>"><?php echo $key ?></li>
           <?php } ?>
       </ul>
       <div class="layui-tab-content">
           <?php foreach ($ret as $key => $value) { ?>
-            <div class="layui-tab-item <?php echo $key == array_keys($ret)[0] ? 'layui-show' : '' ?>">
-              <pre><?php echo $value ?></pre>
+            <div class="m-t-10 m-l-10 layui-tab-item <?php echo $key == array_keys($ret)[0] ? 'layui-show' : '' ?>">
+              <button class="btn_copy layui-btn layui-btn-normal" data-clipboard-action="copy" data-clipboard-target="#pre_<?php echo $key ?>">
+               复制到剪贴板
+              </button>
+              <pre class="m-t-10 m-l-10" id="pre_<?php echo $key ?>"><?php echo $value ?></pre>
             </div>
           <?php } ?>
       </div>
     </div>
   </div>
 </div>
+<script src="https://cdn.bootcdn.net/ajax/libs/clipboard.js/2.0.6/clipboard.min.js"></script>
 
 <script>
   $(function () {
+    var clipboard = new ClipboardJS('.btn_copy');
+    clipboard.on('success', function(e) {
+      layer.msg('已复制')
+    });
     layui.use('form', function () {
       var form = layui.form;
 

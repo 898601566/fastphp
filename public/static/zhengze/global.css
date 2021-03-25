@@ -77,6 +77,10 @@
     line-height: 1.8em;
 }
 
+.border-s{
+    border: #0C0C0C solid 1px;
+}
+
 [readonly] {
     background-color: #f1f1f1;
 }
