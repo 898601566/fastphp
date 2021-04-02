@@ -96,61 +96,6 @@ function htmltag($tag, $style, $str)
     return '<' . $tag . ' style="' . $style . '">' . $str . '</' . $tag . '>';
 }
 
-/**
- * 输出多个参数内容,终止运行
- * 如果参数中有数字零,则终止运行
- * @param mixed $param
- */
-function sdump($source = '')
-{
-    echo '<pre>';
-    $exit = 1;
-    $args_num = func_num_args();
-    $args = func_get_args();
-    for ($i = 0; $i < $args_num; $i++) {
-        if (is_bool($args[$i]) || empty($args[$i])) {
-            var_dump($args[$i]);
-        } else {
-            print_r($args[$i]);
-        }
-        if ($i < $args_num - 1) {
-            echo '<br>====================next====================<br>';
-        }
-        if ($args[$i] === 0) {
-            $exit = 0;
-        }
-    }
-    if ($exit) {
-//        $log = \think\facade\Log::getLog();
-        if (!empty($log['sql'])) {
-            echo '<br>====================sql====================<br>';
-            $sql_source = $log['sql'];
-            $sql = [];
-            foreach ($sql_source as $key => $value) {
-                if (strpos($value, 'SQL') !== FALSE) {
-                    if (strpos($value, 'SHOW') === FALSE) {
-                        $sql[] = preg_replace('/(\[.*\])(.+)(\[.*\])/', '$1$3$2', $value);
-                    }
-                }
-            }
-            print_r($sql);
-        }
-//        $file = \think\facade\Debug::getFile(true);
-        if (!empty($file)) {
-            echo '<br>====================file====================<br>';
-            print_r($file);
-        }
-        echo '</pre>';
-        exit(__FUNCTION__);
-    }
-}
-
-function php_dump($str)
-{
-    $arr = explode("\n", $str);
-    sdump($arr);
-}
-
 function start_pre()
 {
     ob_start();

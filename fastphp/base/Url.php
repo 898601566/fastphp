@@ -38,7 +38,7 @@ class Url
     {
         $param_arr = [];
         $param_str = $param;
-        if (ArrayHelper::is_indexed_array($param)) {
+        if (ArrayHelper::isIndexedArray($param)) {
             foreach ($param as $key => $value) {
                 $param_arr[] = sprintf('%s=%s', $value, 1);
             }

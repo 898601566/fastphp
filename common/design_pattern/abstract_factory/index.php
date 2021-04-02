@@ -1,7 +1,6 @@
 <?php
-
-include "abstract_factory.php";
-//client 
+namespace common\design_pattern\abstract_factory;
+//client
 
 $win_factory = new WinFactory();
 $mac_factory = new MacFactory();

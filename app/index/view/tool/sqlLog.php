@@ -4,7 +4,7 @@
     <div class="layui-row">
       <pre name="source" class="layui-textarea" rows="10"><?php echo $log ?></pre>
     </div>
-    <div class="layui-row p-t-10">
+    <div class="layui-row m-t-10">
       <a class="layui-btn" href="<?php echo url('sqlLog') ?>">刷新</a>
       <a class="layui-btn layui-btn-primary" href="<?php echo url('sqlLog', ['clear' => 1]) ?>">重置</a>
     </div>
