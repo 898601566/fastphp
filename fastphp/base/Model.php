@@ -5,28 +5,17 @@ namespace fastphp\base;
 use fastphp\db\Query;
 
 /**
- * @method Query create() 往数据库插入一条数据
- * @method Query insert() 往数据库插入一条数据
- * @method Query find() 往数据库插入一条数据
- * @method Query update() 返回影响的记录数
- * @method Query where() 查询限定
- * @method Query select() 添加查询条件
- * @method Query order 查询限定
- * @method Query group 查询限定
- * @method Query with 查询限定
- * @method Query limit 查询限定
- * @method Query cache 缓存
- * @method Query join 连接
- * @method Query field 字段
- * @method Query delete 字段
- * @method Query getLastSql 字段
+ * @mixin Query
  */
 class Model implements \ArrayAccess
 {
 
+    use InstanceTrait;
+
     protected static $queryInstance;
 
     protected static $data = [];
+    public $pk = NULL;
 
     public function __construct()
     {
@@ -48,8 +37,10 @@ class Model implements \ArrayAccess
     /**
      * 修改器 设置数据对象的值
      * @access public
+     *
      * @param string $name 名称
      * @param mixed $value 值
+     *
      * @return void
      */
     public function __set($name, $value)
@@ -60,7 +51,9 @@ class Model implements \ArrayAccess
     /**
      * 获取器 获取数据对象的值
      * @access public
+     *
      * @param string $name 名称
+     *
      * @return mixed
      */
     public function __get($name)
@@ -71,7 +64,9 @@ class Model implements \ArrayAccess
     /**
      * 检测数据对象的值
      * @access public
+     *
      * @param string $name 名称
+     *
      * @return boolean
      */
     public function __isset($name)
@@ -82,7 +77,9 @@ class Model implements \ArrayAccess
     /**
      * 销毁数据对象的值
      * @access public
+     *
      * @param string $name 名称
+     *
      * @return void
      */
     public function __unset($name)
@@ -92,6 +89,7 @@ class Model implements \ArrayAccess
 
     /**
      * @param array $options
+     *
      * @return static
      */
     public static function instance($options = [])
@@ -139,17 +137,26 @@ class Model implements \ArrayAccess
         return $res;
     }
 
+    public static function __callStatic($method, $args)
+    {
+        $queryInstance = (static::instance())->getQueryInstance();
+        $res = call_user_func_array([$queryInstance, $method], $args);
+        static::$queryInstance = NULL;
+        return $res;
+    }
+
     /**
      * 返回QueryInstance
      * @return Query
      */
-    public function getQueryInstance()
+    public function getQueryInstance(): Query
     {
         if (empty(static::$queryInstance)) {
             static::$queryInstance = new Query($this);
         }
         return static::$queryInstance;
     }
+
 
     /**
      * 处理搜索结果

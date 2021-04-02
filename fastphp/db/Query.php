@@ -5,14 +5,42 @@ namespace fastphp\db;
 use common\exception\BaseException;
 use fastphp\base\Collection;
 use fastphp\base\Model;
+use Helper\ArrayHelper;
 
 class Query
 {
+    // 数据库表名
+    protected $table;
+    /**
+     * @var \PDO|null
+     */
+    protected $pdo_object;
+
+    private static $sqls = [];
+    private static $source_sql = [];
+    private $model;
+    private $pk;
+    // WHERE和ORDER拼装后的条件
+    private $where_str;
+    private $join_str;
+    private $alias_str;
+    private $order_str;
+    private $limit_str;
+    private $group_str;
+    private $bind;
+    private $field;
 
     public function __construct(Model $model)
     {
         $this->model = $model;
+        $this->pk = $model->pk;
         $this->pdo_object = PDOOBJ::instance();
+        $this->_init();
+    }
+
+    public function __isset($name)
+    {
+        return isset($this->$name);
     }
 
     public function __set($name, $value)
@@ -20,72 +48,84 @@ class Query
         $this->$name = $value;
     }
 
-    public function init()
+    public function __get($name)
+    {
+        return $this->$name;
+    }
+
+    /**
+     * 初始化
+     */
+    public function _init(): void
     {
         $this->where_str = '';
-        $this->bind = array();
+        $this->bind = [];
+        $this->field = "*";
+        // 数据库主键
+        $this->pk = 'id';
+        // WHERE和ORDER拼装后的条件
+        $this->where_str = '';
+        $this->join_str = '';
+        $this->alias_str = '';
+        $this->order_str = '';
+        $this->limit_str = '';
+        $this->group_str = '';
+        $this->bind = [];
         $this->field = "*";
     }
 
-    // 数据库表名
-    protected $table;
     /**
-     * @var \PDO|null
+     * 清除搜索信息
      */
-    protected $pdo_object;
-    // 数据库主键
-    protected $primary = 'id';
-    private $last_sql = [];
-    private $source_sql = [];
-    // WHERE和ORDER拼装后的条件
-    private $where_str = '';
-    private $join_str = '';
-    private $alias_str = '';
-    private $order_str = '';
-    private $limit_str = '';
-    private $group_str = '';
-    private $bind = array();
-    private $field = "*";
-    private $model;
+    public function clear()
+    {
+        $this->_init();
+    }
+
 
     /**
      * 设置where条件
+     *
      * @param $where
      * @param string $method
      * @param string $value
+     *$field, $operate = null, $condition = null
+     *
      * @return $this
      */
-    public function where($where, $method = '', $value = '')
+    public function where($field, $operate = '', $condition = NULL)
     {
-        if ($where) {
+        if ($field) {
+            //初始化$this->where_str
             if (strpos($this->where_str, 'WHERE') == FALSE) {
                 $this->where_str .= ' WHERE ';
             }
-            if (is_array($where)) {
-                foreach ($where as $condition) {
-                    $this->where($condition[0], $condition[1], $condition[2]);
+            //兼容filed是数组的情况
+            if (is_array($field)) {
+                foreach ($field as $value) {
+                    $this->where($value[0], $value[1], $value[2]);
                 }
             } else {
-                if (!empty($method) && isset($value)) {
-                    $bind_key = $this->getBindKey($where, __FUNCTION__);
-                    switch ($method) {
+                if (!empty($operate) && isset($condition)) {
+                    $bind_key = $this->getBindKey($field, __FUNCTION__);
+                    switch ($operate) {
                         case 'in':
                             //处理非数组的值
-                            $value = is_array($value) ? $value : [$value];
-                            foreach ($value as $value2) {
-                                $uniqid = uniqid();
+                            $condition = is_array($condition) ? $condition : [$condition];
+                            foreach ($condition as $condition2) {
+                                $uniqid = uniqid("cdt", FALSE);
                                 $bind_keys[] = $bind_key . $uniqid;
-                                $binds[$bind_key . $uniqid] = $value2;
+                                $binds[$bind_key . $uniqid] = $condition2;
                             }
                             $bind_keys = implode(',', $bind_keys);
-                            $this->whereSplicce("$where $method ($bind_keys)", $binds);
+                            $this->whereSplicce("$field $operate ($bind_keys)", $binds);
                             break;
                         default:
-                            $this->whereSplicce("$where $method $bind_key", ["$bind_key" => $value]);
+                            $this->whereSplicce("$field $operate $bind_key", ["$bind_key" => $condition]);
                             break;
                     }
                 } else {
-                    $this->where_str .= $where;
+                    $this->where_str .= $field;
                 }
             }
         }
@@ -94,13 +134,14 @@ class Query
 
     /**
      * 设置join条件
-     * @param $where
+     *
      * @param string $join
-     * @param string $value
+     * @param null $condition
      * @param string $type
+     *
      * @return $this
      */
-    public function join($join, $condition = NULL, $type = 'INNER')
+    public function join(string $join, $condition = NULL, $type = 'INNER'): self
     {
         $this->join_str = sprintf("%s %s %s %s %s ", $type, 'join', $join, 'on', $condition);
         return $this;
@@ -108,10 +149,12 @@ class Query
 
     /**
      * 别名
+     *
      * @param $alias
+     *
      * @return $this
      */
-    public function alias($alias)
+    public function alias($alias): self
     {
         $this->alias_str = $alias;
         return $this;
@@ -119,11 +162,13 @@ class Query
 
     /**
      * bind差异化
+     *
      * @param $key
      * @param string $prefix
+     *
      * @return string
      */
-    public function getBindKey($key, $prefix = '')
+    public function getBindKey($key, $prefix = ''): string
     {
         $bind_key = str_replace('.', '__', "$key");
         $bind_key = str_replace('%', '_', $bind_key);
@@ -131,11 +176,13 @@ class Query
     }
 
     /**拼接where
+     *
      * @param $where_str
      * @param array $bind
+     *
      * @return $this
      */
-    protected function whereSplicce($where_str, $bind = array())
+    protected function whereSplicce($where_str, $bind = []): self
     {
         if ($where_str) {
             if (trim($this->where_str) == 'WHERE') {
@@ -152,9 +199,10 @@ class Query
      *
      * @param $wherestr
      * @param array $bind
+     *
      * @return $this
      */
-    protected function addBind($bind = array(), $prefix = '')
+    protected function addBind($bind = [], $prefix = '')
     {
         $prefix = $prefix ? "{$prefix}_" : $prefix;
         foreach ($bind as $key => $value) {
@@ -165,7 +213,9 @@ class Query
 
     /**
      * 绑定field
+     *
      * @param $field 支持key-value的数组或原生字符串
+     *
      * @return $this
      */
     public function field($field = [])
@@ -190,10 +240,12 @@ class Query
     /**
      * 拼装排序条件，使用方式：
      * $this->order(['id DESC', 'title ASC', ...])->fetch();
+     *
      * @param array $order 排序条件
+     *
      * @return $this
      */
-    public function order($order = array())
+    public function order($order = [])
     {
         if ($order) {
             $this->order_str .= ' ORDER BY ';
@@ -204,45 +256,41 @@ class Query
     }
 
     /**
-     * 分页
-     * @param int $page
-     * @param int $limit
+     * 分组
+     *
+     * @param $group
+     *
      * @return $this
      */
-    public function limit($page = 0, $limit = 20)
+    public function group($group)
+    {
+        if (!empty($group)) {
+            $this->group_str .= " GROUP BY $group ";
+        }
+        return $this;
+    }
+
+    /**
+     * 分页
+     *
+     * @param int $page
+     * @param int $limit
+     *
+     * @return $this
+     */
+    public function limit($page = 1, $limit = 20)
     {
         if (!empty($page)) {
             $page = $page - 1;
             $page = $page * $limit;
             $this->limit_str .= " LIMIT $page,$limit ";
         } else {
-
             $this->limit_str .= " LIMIT $limit ";
         }
         return $this;
     }
 
     public function select()
-    {
-        return $this->fetchAll();
-    }
-
-    /**
-     * 组合查询SQl
-     * @return string
-     */
-    public function composeSql()
-    {
-        $this->where_str .= $this->order_str . $this->limit_str;
-        $sql = sprintf('select %s from `%s` %s', $this->field, $this->table, $this->where_str);
-        return $sql;
-    }
-
-    /**
-     * 查询数据列表
-     * @return Collection
-     */
-    public function fetchAll()
     {
         $sql = $this->composeSql();
         $sttmnt = $this->pdo_object->prepare($sql);
@@ -261,6 +309,17 @@ class Query
     }
 
     /**
+     * 组合查询SQl
+     * @return string
+     */
+    public function composeSql()
+    {
+        $condition = $this->where_str . $this->group_str . $this->order_str . $this->limit_str;
+        $sql = sprintf('select %s from `%s` %s', $this->field, $this->table, $condition);
+        return $sql;
+    }
+
+    /**
      *  直接查询sql
      */
     public function sql($sql)
@@ -271,23 +330,9 @@ class Query
         return $res;
     }
 
-    public function find()
+    public function find($id = [])
     {
-        return $this->fetch();
-    }
-
-
-    public function count($field = '*')
-    {
-        $one = $this->field([count($field) => 'count'])->fetch();
-        return !empty($one) ? $one['count'] : 0;
-    }
-
-    /**
-     *  查询数据列表
-     */
-    public function fetch()
-    {
+        $this->where();
         $sql = $this->composeSql();
         $sttmnt = $this->pdo_object->prepare($sql);
         $sttmnt = $this->formatBind($sttmnt, $this->bind);
@@ -298,23 +343,22 @@ class Query
         return $res;
     }
 
-    /**
-     * 清除搜索信息
-     */
-    public function clear()
+
+    public function count($field = '*')
     {
-        $this->where_str = '';
-        $this->bind = array();
-        $this->field = "*";
+        $one = $this->field([count($field) => 'count'])->fetch();
+        return !empty($one) ? $one['count'] : 0;
     }
 
     /**
      * 占位符绑定具体的变量值
+     *
      * @param \PDOStatement $sttmnt 要绑定的PDOStatement对象
      * @param array $binds 参数
+     *
      * @return \PDOStatement
      */
-    public function formatBind(\PDOStatement $sttmnt, $binds = array())
+    public function formatBind(\PDOStatement $sttmnt, $binds = [])
     {
         if (empty($binds)) {
             $binds = $this->bind;
@@ -325,10 +369,10 @@ class Query
             $sttmnt->bindValue($bind, $value);
             $binds[$bind] = "'$value'";
         }
-        $this->last_sql[] = strtr($sttmnt->queryString, $binds);
-        $this->source_sql[] = [
+        static::$sqls[] = strtr($sttmnt->queryString, $binds);
+        static::$source_sql[] = [
             $sttmnt->queryString,
-            $this->bind
+            $this->bind,
         ];
         return $sttmnt;
     }
@@ -336,17 +380,24 @@ class Query
     public function getLastSql()
     {
 
-        return $this->last_sql;
+        return ArrayHelper::last(static::$sqls);
+    }
+
+    public function getSqls()
+    {
+
+        return static::$sqls;
     }
 
     public function getSourceSql()
     {
 
-        return $this->source_sql;
+        return static::$source_sql;
     }
 
     /**
      * 新增数据
+     *
      * @param type $data
      */
     public function add($data)
@@ -375,6 +426,7 @@ class Query
 
     /**
      * 更新数据
+     *
      * @param type $data
      */
     public function update($data, $where = [])
@@ -392,6 +444,7 @@ class Query
 
     /**
      * 将数组转换成插入格式的sql语句
+     *
      * @param Array $data
      */
     private function formatInsert(array $data)
@@ -414,7 +467,9 @@ class Query
 
     /**
      * 将数组转换成更新格式的sql语句
+     *
      * @param type $data
+     *
      * @return type
      */
     private function formatUpdate($data)
@@ -433,14 +488,16 @@ class Query
 
     /**
      * 根据条件主键删除
+     *
      * @param type $id
+     *
      * @return type
      */
     public function delete($id)
     {
-        $sql = sprintf("delete from `%s` where `%s` = :%s", $this->table, $this->primary, $this->primary);
+        $sql = sprintf("delete from `%s` where `%s` = :%s", $this->table, $this->pk, $this->pk);
         $sttmnt = $this->pdo_object->prepare($sql);
-        $this->addBind([$this->primary => $id]);
+        $this->addBind([$this->pk => $id]);
         $sttmnt = $this->formatBind($sttmnt);
         $sttmnt->execute();
         $this->clear();

@@ -3,7 +3,6 @@
 namespace app\index\controller;
 
 use app\index\model\Item;
-use fastphp\base\Collection;
 use fastphp\base\Controller;
 
 class Itemt extends Controller
@@ -19,15 +18,18 @@ class Itemt extends Controller
         } else {
             // 查询所有内容，并按倒序排列输出
             // where()方法可不传入参数，或者省略
-            $items = (new Item())->field(["item_name", "id"])->order(['id DESC'])->fetchAll();
+            $items = (new Item())->field(["item_name", "id"])
+                                 ->order(['id DESC'])
+                                 ->group('id')
+                                 ->select();
+            sdump($items->toArray(),(new Item())->getLastSql());
         }
         $items->load([
                 'item2' => function ($query) {
                     $query->where('id', '=', 1);
-                }
+                },
             ]
         );
-        sdump($items);
         $this->assign('title', '全部条目');
         $this->assign('keyword', $keyword);
         $this->assign('items', $items);
@@ -62,7 +64,7 @@ class Itemt extends Controller
     // 操作管理
     public function manage($id = 0)
     {
-        $item = array();
+        $item = [];
         if ($id) {
             // 通过名称占位符传入参数
             $item = (new Item())->where('item.id', '=', $id)->fetch();
@@ -76,7 +78,7 @@ class Itemt extends Controller
     // 更新记录，测试框架DB记录更新（Update）
     public function update()
     {
-        $data = array('id' => $_POST['id'], 'item_name' => $_POST['value']);
+        $data = ['id' => $_POST['id'], 'item_name' => $_POST['value']];
         $count = (new Item)->where('item.id', '=', $_POST['id'])->update($data);
         $this->assign('title', '修改成功');
         $this->assign('count', $count);
@@ -85,7 +87,7 @@ class Itemt extends Controller
     }
 
     // 删除记录，测试框架DB记录删除（Delete）
-    public function delete($id = null)
+    public function delete($id = NULL)
     {
         $count = (new Item)->delete($id);
 

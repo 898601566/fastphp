@@ -31,7 +31,7 @@ class Item extends Model
      */
     public function search($keyword)
     {
-        $res =  $this->where('item_name',"like","%{$keyword}%")->select();
+        $res =  static::where('item_name',"like","%{$keyword}%")->select();
         return $res;
     }
 
