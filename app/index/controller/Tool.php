@@ -13,6 +13,7 @@ class Tool extends Controller
 {
     /**
      * 转化url,让doclever可以使用
+     *
      * @param string $source
      */
     public function urlToRaw()
@@ -30,7 +31,7 @@ class Tool extends Controller
             foreach ($raw_arr as $key => $value) {
                 //找到问号,除去url
                 if (!empty($value) && strpos($value, '?') !== FALSE) {
-                    list($url, $value) = explode('?', $value);
+                    [$url, $value] = explode('?', $value);
                     $raw_arr[$key] = $value;
                 }
                 //祛除空数值的参数名
@@ -127,6 +128,12 @@ class Tool extends Controller
                     'comment' => $comment,
                     'example' => $example,
                 ];
+                if ($key == 0) {
+                    $hyperf_request_str .= " * @ResponseParam(n=\"info\",t=\"object\",   e=\"无\", d=\"详情\")\n";
+                    $hyperf_responce_str .= " * @ResponseParam(n=\"list\", t=\"array\",e=\"无\",  d=\"数组\")\n";
+                    $hyperf_responce_str .= " * @ResponseParam(n=\"list.0\",t=\"map\",   e=\"无\", d=\"对象\")\n";
+                }
+
                 if (FALSE == in_array($field, ['created_at', 'updated_at'])) {
                     $hyperf_request_str .= " * @RequestParam(n=\"{$field}\",t=\"{$php_type}\",d=\"{$comment}\",e=\"{$example}\",r=true)\n";
                 }
@@ -136,11 +143,12 @@ class Tool extends Controller
             }
             $doclever = $this->doclever($ret);
             $param_where = $this->getParamWhere($ret);
+            $laravel_param_where = $this->getLaravelParamWhere($ret);
             $field_key_str = $this->getFieldParam($ret);
             $field_map_str = $this->getFieldMapParam($ret);
             $query_str = substr($query_str, 1);
             $ret = compact('apidoc', 'field_key_str', 'field_map_str', 'hyperf_request_str',
-                'hyperf_responce_str', 'query_str', 'param_where');
+                'hyperf_responce_str', 'query_str', 'param_where', 'laravel_param_where');
         }
         $this->assign('source', $source);
         $this->assign('ret', $ret);
@@ -181,7 +189,7 @@ class Tool extends Controller
             $str1 .= "'{$value['field']},'\n";
             $str2 .= "'{$value['field']}'=>'{$value['field']}'\n";
         }
-        return $str1."\n".$str2;
+        return $str1 . "\n" . $str2;
     }
 
     /**
@@ -196,9 +204,12 @@ class Tool extends Controller
         return $str;
     }
 
-
     /**
      * 生成ParamWhere文档
+     *
+     * @param $source
+     *
+     * @return string
      */
     protected function getParamWhere($source)
     {
@@ -208,15 +219,6 @@ class Tool extends Controller
                 case $value['type'] == 'timestamp' || $value['type'] == 'datetime' ||
                      FALSE !== strpos($value['field'], 'date') ||
                      FALSE !== strpos($value['field'], 'time'):
-                    $str .= <<<EOF
-        if (!empty(\$params['{$value['field']}'])) {
-            if (is_array(\$params['{$value['field']}'])) {
-                \$where[] = [\$alias . '{$value['field']}', 'in', \$params['{$value['field']}']];
-            } else {
-                \$where[] = [\$alias . '{$value['field']}', '=', \$params['{$value['field']}']];
-            }
-        }
-EOF;
                     $str .= <<<EOF
         if (!empty(\$params['{$value['field']}_start'])) {
                 \$where[] = [\$alias . '{$value['field']}', '>=', \$params['{$value['field']}_start']];
@@ -247,6 +249,52 @@ EOF;
             } else {
                 \$where[] = [\$alias . '{$value['field']}', '=', \$params['{$value['field']}']];
             }
+        }
+EOF;
+                    break;
+            }
+        }
+        return $str;
+    }
+
+
+    /**
+     * 生成LaravelParamWhere文档
+     *
+     * @param $source
+     *
+     * @return string
+     */
+    protected function getLaravelParamWhere($source)
+    {
+        $str = '';
+        foreach ($source as $key => $value) {
+            switch (TRUE) {
+                case $value['type'] == 'timestamp' || $value['type'] == 'datetime' ||
+                     FALSE !== strpos($value['field'], 'date') ||
+                     FALSE !== strpos($value['field'], 'time'):
+                    $str .= <<<EOF
+        if (isset(\$params['{$value['field']}_start'])) {
+                \$where[] = [\$alias . '{$value['field']}', '>=', \$params['{$value['field']}_start']];
+        }
+EOF;
+                    $str .= <<<EOF
+        if (isset(\$params['{$value['field']}_end'])) {
+                \$where[] = [\$alias . '{$value['field']}', '<=', \$params['{$value['field']}_end']];
+        }
+EOF;
+                    break;
+                case $value['php_type'] == 'string':
+                    $str .= <<<EOF
+        if (isset(\$params['{$value['field']}'])) {
+                \$where[] = [\$alias . '{$value['field']}', 'like', "%{\$params['{$value['field']}']}%"];
+        }
+EOF;
+                    break;
+                default:
+                    $str .= <<<EOF
+        if (isset(\$params['{$value['field']}'])) {
+                \$where[] = [\$alias . '{$value['field']}', '=', \$params['{$value['field']}']];
         }
 EOF;
                     break;
