@@ -135,7 +135,7 @@ class Tool extends Controller
                 }
 
                 if (FALSE == in_array($field, ['created_at', 'updated_at'])) {
-                    $hyperf_request_str .= " * @RequestParam(n=\"{$field}\",t=\"{$php_type}\",d=\"{$comment}\",e=\"{$example}\",r=true)\n";
+                    $hyperf_request_str .= " * @RequestParam(n=\"{$field}\",t=\"{$php_type}\",d=\"{$comment}\",e=\"{$example}\",r=false)\n";
                 }
                 $hyperf_responce_str .= " * @ResponseParam(n=\"list.0.{$field}\",t=\"{$php_type}\",d=\"{$comment}\",e=\"{$example}\",)\n";
                 $apidoc .= "@Returned(\"$field\",type=\"$type\",default=\"$example\",desc=\"$comment\")\n";
