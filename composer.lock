@@ -8,16 +8,16 @@
     "packages": [
         {
             "name": "alex-lee/php-helper",
-            "version": "v1.1.4",
+            "version": "v1.1.5",
             "source": {
                 "type": "git",
                 "url": "https://github.com/898601566/php-helper.git",
-                "reference": "97bd3ad6119906140476e802b6598619d130bd24"
+                "reference": "d7066aaefd441e8ef72b568ea8ed446e561564ac"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/898601566/php-helper/zipball/97bd3ad6119906140476e802b6598619d130bd24",
-                "reference": "97bd3ad6119906140476e802b6598619d130bd24",
+                "url": "https://api.github.com/repos/898601566/php-helper/zipball/d7066aaefd441e8ef72b568ea8ed446e561564ac",
+                "reference": "d7066aaefd441e8ef72b568ea8ed446e561564ac",
                 "shasum": "",
                 "mirrors": [
                     {
@@ -51,9 +51,9 @@
             "description": "helper function",
             "support": {
                 "issues": "https://github.com/898601566/php-helper/issues",
-                "source": "https://github.com/898601566/php-helper/tree/v1.1.4"
+                "source": "https://github.com/898601566/php-helper/tree/v1.1.5"
             },
-            "time": "2021-04-01T10:05:55+00:00"
+            "time": "2021-04-02T09:59:38+00:00"
         },
         {
             "name": "doctrine/instantiator",

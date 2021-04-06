@@ -4,6 +4,7 @@ namespace app\index\controller;
 
 use app\index\model\Item;
 use fastphp\base\Controller;
+use fastphp\db\Query;
 
 class Itemt extends Controller
 {
@@ -20,6 +21,11 @@ class Itemt extends Controller
             // where()方法可不传入参数，或者省略
             $items = (new Item())->field(["item_name", "id"])
                                  ->order(['id DESC'])
+                                 ->where(function (Query $query){
+                                     $query->where('id', '=', 2);
+                                     $query->where('id', '=', 1);
+                                 })
+                                 ->whereOr('id', '=', 2)
                                  ->group('id')
                                  ->select();
             sdump($items->toArray(),(new Item())->getLastSql());

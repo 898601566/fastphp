@@ -21,7 +21,7 @@ class Query
     private $model;
     private $pk;
     // WHERE和ORDER拼装后的条件
-    private $where_str;
+    private $condition_str;
     private $join_str;
     private $alias_str;
     private $order_str;
@@ -58,13 +58,12 @@ class Query
      */
     public function _init(): void
     {
-        $this->where_str = '';
         $this->bind = [];
         $this->field = "*";
         // 数据库主键
         $this->pk = 'id';
         // WHERE和ORDER拼装后的条件
-        $this->where_str = '';
+        $this->condition_str = ' WHERE';
         $this->join_str = '';
         $this->alias_str = '';
         $this->order_str = '';
@@ -95,15 +94,64 @@ class Query
      */
     public function where($field, $operate = '', $condition = NULL)
     {
+        if (empty($field)) {
+            return $this;
+        }
+
+        switch (TRUE) {
+            case $field instanceof \Closure:
+                $this->whereSplicce(" ( ");
+                $field($this);
+                $this->whereSplicce(" ) ");
+                break;
+            case is_array($field):
+                foreach ($field as $value) {
+                    $this->where($value[0], $value[1], $value[2]);
+                }
+                break;
+            case !empty($operate) && isset($condition):
+                $bind_key = $this->getBindKey($field);
+                switch ($operate) {
+                    case 'in':
+                        //处理非数组的值
+                        $condition = is_array($condition) ? $condition : [$condition];
+                        foreach ($condition as $condition2) {
+                            $bind_key = $this->getBindKey($field, __FUNCTION__);
+                            $bind_keys[] = $bind_key;
+                            $binds[$bind_key] = $condition2;
+                        }
+                        $bind_keys = implode(',', $bind_keys);
+                        $this->whereSplicce("$field $operate ($bind_keys)", $binds,' AND ');
+                        break;
+                    default:
+                        $this->whereSplicce("$field $operate $bind_key", ["$bind_key" => $condition],' AND ');
+                        break;
+                }
+                break;
+            default:
+                $this->condition_str .= $field;
+                break;
+        }
+        return $this;
+    }
+
+    /**
+     * 设置whereOr条件
+     *
+     * @param $where
+     * @param string $method
+     * @param string $value
+     *$field, $operate = null, $condition = null
+     *
+     * @return $this
+     */
+    public function whereOr($field, $operate = '', $condition = NULL)
+    {
         if ($field) {
-            //初始化$this->where_str
-            if (strpos($this->where_str, 'WHERE') == FALSE) {
-                $this->where_str .= ' WHERE ';
-            }
             //兼容filed是数组的情况
             if (is_array($field)) {
                 foreach ($field as $value) {
-                    $this->where($value[0], $value[1], $value[2]);
+                    $this->whereOr($value[0], $value[1], $value[2]);
                 }
             } else {
                 if (!empty($operate) && isset($condition)) {
@@ -118,14 +166,14 @@ class Query
                                 $binds[$bind_key . $uniqid] = $condition2;
                             }
                             $bind_keys = implode(',', $bind_keys);
-                            $this->whereSplicce("$field $operate ($bind_keys)", $binds);
+                            $this->whereSplicce("$field $operate ($bind_keys)", $binds, 'OR');
                             break;
                         default:
-                            $this->whereSplicce("$field $operate $bind_key", ["$bind_key" => $condition]);
+                            $this->whereSplicce("$field $operate $bind_key", ["$bind_key" => $condition], 'OR');
                             break;
                     }
                 } else {
-                    $this->where_str .= $field;
+                    $this->condition_str .= $field;
                 }
             }
         }
@@ -170,27 +218,31 @@ class Query
      */
     public function getBindKey($key, $prefix = ''): string
     {
+        $prefix = !empty($prefix)?$prefix:uniqid("cdt", FALSE);
         $bind_key = str_replace('.', '__', "$key");
         $bind_key = str_replace('%', '_', $bind_key);
         return ":{$prefix}_{$bind_key}";
     }
 
-    /**拼接where
-     *
-     * @param $where_str
+    /**
+     * 拼接where
+     * @param $condition_str
      * @param array $bind
+     * @param string $type AND OR 或者不填
      *
      * @return $this
      */
-    protected function whereSplicce($where_str, $bind = []): self
+    protected function whereSplicce($condition_str, $bind = [], $type = ""): self
     {
-        if ($where_str) {
-            if (trim($this->where_str) == 'WHERE') {
-                $this->where_str .= "$where_str";
+        if ($condition_str) {
+            if (trim($this->condition_str) == 'WHERE') {
+                $this->condition_str .= "$condition_str";
             } else {
-                $this->where_str .= " AND $where_str";
+                $this->condition_str .= " {$type} $condition_str";
             }
-            $this->addBind($bind);
+            if (!empty($bind)) {
+                $this->addBind($bind);
+            }
         }
         return $this;
     }
@@ -297,7 +349,7 @@ class Query
         $sttmnt = $this->formatBind($sttmnt, $this->bind);
         $sttmnt->execute();
         $res = $sttmnt->fetchAll();
-        $this->clear();
+
         $rf = new \ReflectionObject($this->model);
         $class_name = $rf->name;
         $ret = new Collection();
@@ -314,7 +366,7 @@ class Query
      */
     public function composeSql()
     {
-        $condition = $this->where_str . $this->group_str . $this->order_str . $this->limit_str;
+        $condition = $this->condition_str . $this->group_str . $this->order_str . $this->limit_str;
         $sql = sprintf('select %s from `%s` %s', $this->field, $this->table, $condition);
         return $sql;
     }
@@ -338,7 +390,7 @@ class Query
         $sttmnt = $this->formatBind($sttmnt, $this->bind);
         $sttmnt->execute();
         $res = $sttmnt->fetch();
-        $this->clear();
+
         $res = $this->model->resultSet($res);
         return $res;
     }
@@ -374,6 +426,7 @@ class Query
             $sttmnt->queryString,
             $this->bind,
         ];
+        $this->clear();
         return $sttmnt;
     }
 
@@ -405,7 +458,7 @@ class Query
         $sql = sprintf('insert into `%s` %s', $this->table, $this->formatInsert($data));
         $sttmnt = $this->pdo_object->prepare($sql);
         $sttmnt = $this->formatBind($sttmnt);
-        $this->clear();
+
         if ($sttmnt->execute()) {
             return $this->pdo_object->lastInsertId();
         } else {
@@ -434,11 +487,11 @@ class Query
         if (!empty($where)) {
             $this->where($where);
         }
-        $sql = sprintf('update `%s` set %s %s', $this->table, $this->formatUpdate($data), $this->where_str);
+        $sql = sprintf('update `%s` set %s %s', $this->table, $this->formatUpdate($data), $this->condition_str);
         $sttmnt = $this->pdo_object->prepare($sql);
         $sttmnt = $this->formatBind($sttmnt);
         $sttmnt->execute();
-        $this->clear();
+
         return $sttmnt->rowCount();
     }
 
@@ -500,7 +553,7 @@ class Query
         $this->addBind([$this->pk => $id]);
         $sttmnt = $this->formatBind($sttmnt);
         $sttmnt->execute();
-        $this->clear();
+
         return $sttmnt->rowCount();
     }
 
