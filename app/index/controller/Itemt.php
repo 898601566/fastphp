@@ -21,11 +21,12 @@ class Itemt extends Controller
             // where()方法可不传入参数，或者省略
             $items = (new Item())->field(["item_name", "id"])
                                  ->order(['id DESC'])
+                                 ->whereOr('id', '=', 1)
+                                 ->whereOr('id', '=', 2)
                                  ->where(function (Query $query){
                                      $query->where('id', '=', 2);
                                      $query->where('id', '=', 1);
                                  })
-                                 ->whereOr('id', '=', 2)
                                  ->group('id')
                                  ->select();
             sdump($items->toArray(),(new Item())->getLastSql());

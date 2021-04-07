@@ -6,6 +6,7 @@ use common\exception\BaseException;
 use fastphp\base\Collection;
 use fastphp\base\Model;
 use Helper\ArrayHelper;
+use Helper\StringHelper;
 
 class Query
 {
@@ -100,7 +101,7 @@ class Query
 
         switch (TRUE) {
             case $field instanceof \Closure:
-                $this->whereSplicce(" ( ");
+                $this->whereSplicce(" ( ",'','AND');
                 $field($this);
                 $this->whereSplicce(" ) ");
                 break;
@@ -116,15 +117,15 @@ class Query
                         //处理非数组的值
                         $condition = is_array($condition) ? $condition : [$condition];
                         foreach ($condition as $condition2) {
-                            $bind_key = $this->getBindKey($field, __FUNCTION__);
+                            $bind_key = $this->getBindKey($field);
                             $bind_keys[] = $bind_key;
                             $binds[$bind_key] = $condition2;
                         }
                         $bind_keys = implode(',', $bind_keys);
-                        $this->whereSplicce("$field $operate ($bind_keys)", $binds,' AND ');
+                        $this->whereSplicce("$field $operate ($bind_keys)", $binds, ' AND ');
                         break;
                     default:
-                        $this->whereSplicce("$field $operate $bind_key", ["$bind_key" => $condition],' AND ');
+                        $this->whereSplicce("$field $operate $bind_key", ["$bind_key" => $condition], ' AND ');
                         break;
                 }
                 break;
@@ -155,7 +156,7 @@ class Query
                 }
             } else {
                 if (!empty($operate) && isset($condition)) {
-                    $bind_key = $this->getBindKey($field, __FUNCTION__);
+                    $bind_key = $this->getBindKey($field);
                     switch ($operate) {
                         case 'in':
                             //处理非数组的值
@@ -218,7 +219,7 @@ class Query
      */
     public function getBindKey($key, $prefix = ''): string
     {
-        $prefix = !empty($prefix)?$prefix:uniqid("cdt", FALSE);
+        $prefix = uniqid("cdt", FALSE).$prefix;
         $bind_key = str_replace('.', '__', "$key");
         $bind_key = str_replace('%', '_', $bind_key);
         return ":{$prefix}_{$bind_key}";
@@ -226,6 +227,7 @@ class Query
 
     /**
      * 拼接where
+     *
      * @param $condition_str
      * @param array $bind
      * @param string $type AND OR 或者不填
@@ -234,9 +236,11 @@ class Query
      */
     protected function whereSplicce($condition_str, $bind = [], $type = ""): self
     {
+        $trim_condition_str = trim($this->condition_str);
         if ($condition_str) {
-            if (trim($this->condition_str) == 'WHERE') {
-                $this->condition_str .= "$condition_str";
+            if (StringHelper::endsWith($trim_condition_str, 'WHERE')
+                || StringHelper::endsWith($trim_condition_str, '(')) {
+                    $this->condition_str .= " $condition_str";
             } else {
                 $this->condition_str .= " {$type} $condition_str";
             }
@@ -507,7 +511,7 @@ class Query
         $bind_data = [];
         foreach ($data as $key => $value) {
             $field_arr[] = sprintf('`%s`', $key);
-            $bind_key = $this->getBindKey($key, __FUNCTION__);
+            $bind_key = $this->getBindKey($key);
             $bind_name_arr[] = $bind_key;
             $bind_data[$bind_key] = $value;
         }
@@ -530,7 +534,7 @@ class Query
         $field_arr = [];
         $bind_data = [];
         foreach ($data as $key => $value) {
-            $bind_key = $this->getBindKey($key, __FUNCTION__);
+            $bind_key = $this->getBindKey($key);
             $field_arr[] = sprintf(' `%s` = %s ', $key, $bind_key);
             $bind_data[$bind_key] = $value;
         }
