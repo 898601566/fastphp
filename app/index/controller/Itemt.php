@@ -19,6 +19,7 @@ class Itemt extends Controller
         } else {
             // 查询所有内容，并按倒序排列输出
             // where()方法可不传入参数，或者省略
+            sdump((new Item())->select());
             $items = (new Item())->field(["item_name", "id"])
                                  ->order(['id DESC'])
                                  ->whereOr('id', '=', 1)

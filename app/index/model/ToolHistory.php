@@ -3,7 +3,7 @@
 namespace app\index\model;
 
 use fastphp\base\InstanceTrait;
-use fastphp\base\Model;
+use model\Model;
 use fastphp\db\Db;
 
 /**

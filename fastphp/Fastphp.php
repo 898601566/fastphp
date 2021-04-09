@@ -3,18 +3,18 @@
 namespace fastphp;
 
 use common\exception\BaseException;
-use common\exception\ExceptionHandler;
 use common\exception\ErrorHandler;
+use common\exception\ExceptionHandler;
 use fastphp\base\Config;
-use fastphp\base\InstanceTrait;
 use fastphp\base\Request;
 use fastphp\base\Response;
+use model\PDOOBJ;
 
 
 class Fastphp
 {
 //    use InstanceTrait;
-    protected $config = null;
+    protected $config = NULL;
 
     public function __construct()
     {
@@ -68,6 +68,7 @@ class Fastphp
             defined('DB_USER') or define('DB_USER', $db_config['username']);
             defined('DB_PASS') or define('DB_PASS', $db_config['password']);
         }
+        PDOOBJ::setConfig(DB_HOST, DB_NAME, DB_USER, DB_PASS);
     }
 
     /**
@@ -81,15 +82,15 @@ class Fastphp
         $module = sprintf('%s/app/%s', APP_PATH, $request->module);
         if (!is_dir($module)) {
             BaseException::instance()->throwException($request->controller . '模块不存在');
-            return null;
+            return NULL;
         }
         if (!class_exists($controller)) {
             BaseException::instance()->throwException($request->controller . '控制器不存在');
-            return null;
+            return NULL;
         }
         if (!is_callable([$controller, $request->action])) {
             BaseException::instance()->throwException($request->action . '方法不存在');
-            return null;
+            return NULL;
         }
         // 如果控制器和操作名存在，则实例化控制器，因为控制器对象里面
         // 还会用到控制器名和操作名，所以实例化的时候把他们俩的名称也
@@ -98,7 +99,7 @@ class Fastphp
         // $dispatch保存控制器实例化后的对象，我们就可以调用它的方法，
         // 也可以像方法中传入参数，以下等同于：
         // $dispatch->$request->$this->getAction($param);
-        $view = call_user_func_array(array($dispatch, $request->action), $request->get);
+        $view = call_user_func_array([$dispatch, $request->action], $request->get);
         return $view;
     }
 
@@ -129,7 +130,7 @@ class Fastphp
      */
     public function setReporting()
     {
-        if (APP_DEBUG == true) {
+        if (APP_DEBUG == TRUE) {
             error_reporting(E_ALL);
             ini_set('display_errors', 'ON');
         } else {
@@ -148,7 +149,7 @@ class Fastphp
         if (isset($classMap[$className])) {
             // 包含内核文件
             $file = $classMap[$className];
-        } elseif (strpos($className, '\\') !== false) {
+        } elseif (strpos($className, '\\') !== FALSE) {
             // 包含应用（application目录）文件
             $file = APP_PATH . str_replace('\\', '/', $className) . '.php';
 //            echo $file;
@@ -166,7 +167,9 @@ class Fastphp
 
     /**
      * 删除敏感字符
+     *
      * @param type $value
+     *
      * @return type
      */
     public function stripSlashesDeep($source)
@@ -201,10 +204,7 @@ class Fastphp
     {
         return [
             'fastphp\base\Controller' => CORE_PATH . '/base/Controller.php',
-            'fastphp\base\Model' => CORE_PATH . '/base/Model.php',
             'fastphp\base\View' => CORE_PATH . '/base/View.php',
-            'fastphp\db\Db' => CORE_PATH . '/db/Db.php',
-            'fastphp\db\Query' => CORE_PATH . '/db/Query.php',
         ];
     }
 

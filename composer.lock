@@ -4,20 +4,20 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "1942a73caf55635b6f54b5b6502a8f68",
+    "content-hash": "5097fa8763c4a3f12dd24aa35f48081f",
     "packages": [
         {
             "name": "alex-lee/php-helper",
-            "version": "v1.1.5",
+            "version": "v1.1.6",
             "source": {
                 "type": "git",
                 "url": "https://github.com/898601566/php-helper.git",
-                "reference": "d7066aaefd441e8ef72b568ea8ed446e561564ac"
+                "reference": "5021b8c0d96f102d8309c63979b0e38332a181c3"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/898601566/php-helper/zipball/d7066aaefd441e8ef72b568ea8ed446e561564ac",
-                "reference": "d7066aaefd441e8ef72b568ea8ed446e561564ac",
+                "url": "https://api.github.com/repos/898601566/php-helper/zipball/5021b8c0d96f102d8309c63979b0e38332a181c3",
+                "reference": "5021b8c0d96f102d8309c63979b0e38332a181c3",
                 "shasum": "",
                 "mirrors": [
                     {
@@ -27,7 +27,7 @@
                 ]
             },
             "require": {
-                "php": ">=7.4"
+                "php": ">=7.0"
             },
             "type": "library",
             "autoload": {
@@ -51,9 +51,55 @@
             "description": "helper function",
             "support": {
                 "issues": "https://github.com/898601566/php-helper/issues",
-                "source": "https://github.com/898601566/php-helper/tree/v1.1.5"
+                "source": "https://github.com/898601566/php-helper/tree/v1.1.6"
             },
-            "time": "2021-04-02T09:59:38+00:00"
+            "time": "2021-04-08T01:19:30+00:00"
+        },
+        {
+            "name": "alex-lee/php-model",
+            "version": "v1.0.1",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/898601566/php-model.git",
+                "reference": "a01fef75adff8db1f06e59225bb8e66ca4557112"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/898601566/php-model/zipball/a01fef75adff8db1f06e59225bb8e66ca4557112",
+                "reference": "a01fef75adff8db1f06e59225bb8e66ca4557112",
+                "shasum": "",
+                "mirrors": [
+                    {
+                        "url": "https://mirrors.aliyun.com/composer/dists/%package%/%reference%.%type%",
+                        "preferred": true
+                    }
+                ]
+            },
+            "require": {
+                "alex-lee/php-helper": "^1.0",
+                "php": ">=7.0"
+            },
+            "type": "library",
+            "autoload": {
+                "psr-4": {
+                    "model\\": "src/"
+                }
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "MIT"
+            ],
+            "authors": [
+                {
+                    "name": "alex-lee",
+                    "email": "898601566@qq.com"
+                }
+            ],
+            "support": {
+                "issues": "https://github.com/898601566/php-model/issues",
+                "source": "https://github.com/898601566/php-model/tree/v1.0.1"
+            },
+            "time": "2021-04-08T01:18:13+00:00"
         },
         {
             "name": "doctrine/instantiator",
