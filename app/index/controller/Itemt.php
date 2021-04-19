@@ -12,6 +12,7 @@ class Itemt extends Controller
     // 首页方法，测试框架自定义DB查询
     public function index()
     {
+        return $this->json(['start_time'=>time(),'end_time'=>time()]);
         $keyword = isset($_GET['keyword']) ? $_GET['keyword'] : '';
 
         if ($keyword) {
