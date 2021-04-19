@@ -17,7 +17,6 @@ nbdist/
 .nb-gradle/
 runtime
 config/app.php
-config/config.php
 config/database.php
 storage/logs/*
 

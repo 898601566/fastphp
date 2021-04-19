@@ -1,4 +1,7 @@
 <?php
+
+use common\Env;
+
 /**
  *打印
  * @param $msg
@@ -117,4 +120,9 @@ function sql_type_to_php_type($str)
     $ret = preg_replace("/.*(char|text|date).*/", 'string', $ret);
     $ret = preg_replace("/.*deci.*/", 'float', $ret);
     return $ret;
+}
+
+function env($var,$default=null)
+{
+    return Env::instance()->get($var,$default);
 }

@@ -31,10 +31,10 @@ class Request
     {
         $this->url = '';
         $this->get = [];
-        $this->config = Config::instance()->load('config');
-        $this->module = $this->config['default_module'];
-        $this->controller = $this->config['default_controller'];
-        $this->action = $this->config['default_action'];
+//        $this->config = Config::instance()->load('config');
+        $this->module =env('app.default_module');
+        $this->controller =env('app.default_controller');
+        $this->action =env('app.default_action');
         $this->initMiddle();
         $this->initServer();
         $this->initHeader();
@@ -54,7 +54,7 @@ class Request
     public function filterUrl($url)
     {
         //本地项目去除project名
-        $pattern = sprintf('/%s/', $this->config['project_name']);
+        $pattern = sprintf('/%s/', env('app.project_name'));
         if (preg_match($pattern, $url)) {
             $url = preg_replace($pattern, '', $url);
         } else {

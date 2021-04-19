@@ -2,10 +2,11 @@
 
 namespace fastphp;
 
+use common\Env;
 use common\exception\BaseException;
 use common\exception\ErrorHandler;
 use common\exception\ExceptionHandler;
-use fastphp\base\Config;
+use Dotenv\Dotenv;
 use fastphp\base\Request;
 use fastphp\base\Response;
 use model\PDOOBJ;
@@ -18,6 +19,8 @@ class Fastphp
 
     public function __construct()
     {
+        //设置开发环境测试/正式
+        $this->setReporting();
 //        设置核心目录
         defined('CORE_PATH') or define('CORE_PATH', __DIR__);
 //        设置应用目录
@@ -29,16 +32,18 @@ class Fastphp
 //        SPL Autoload
         spl_autoload_register([$this, 'loadClass']);
         //加载配置文件
-        $this->config = Config::instance()->load('config.');
+        $dotenv = Env::instance()->load(APP_PATH . ".env");
 //      根据配置开启调试模式
-        defined('APP_DEBUG') or define('APP_DEBUG', $this->config['app_debug']);
-        //设置开发环境
-        $this->setReporting();
-//        设置数据库信息
-        $this->setDbConfig();
+        defined('APP_DEBUG') or define('APP_DEBUG', env('app.app_debug'));
+        //设置PDO连接数据库信息
+        PDOOBJ::setConfig(env('database.host'),
+            env('database.dbname'),
+            env('database.username'),
+            env('database.password'));
 //        设置异常处理
         set_error_handler([ErrorHandler::instance(), 'render']);
         set_exception_handler([ExceptionHandler::instance(), 'render']);
+//        载入环境文件
     }
 
     public function run()
@@ -50,25 +55,10 @@ class Fastphp
 //      处理路由
         $view = $this->route();
 //      输出内容
-        $return_type = $this->config['return_type'];
+        $return_type = env('app.return_type');
         if (!empty($view)) {
             Response::instance()->$return_type($view);
         }
-    }
-
-    /**
-     *  配置数据库信息
-     */
-    public function setDbConfig()
-    {
-        if ($this->config['db']) {
-            $db_config = $this->config['db'];
-            defined('DB_HOST') or define('DB_HOST', $db_config['host']);
-            defined('DB_NAME') or define('DB_NAME', $db_config['dbname']);
-            defined('DB_USER') or define('DB_USER', $db_config['username']);
-            defined('DB_PASS') or define('DB_PASS', $db_config['password']);
-        }
-        PDOOBJ::setConfig(DB_HOST, DB_NAME, DB_USER, DB_PASS);
     }
 
     /**
