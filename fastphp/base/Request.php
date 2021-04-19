@@ -31,7 +31,6 @@ class Request
     {
         $this->url = '';
         $this->get = [];
-//        $this->config = Config::instance()->load('config');
         $this->module =env('app.default_module');
         $this->controller =env('app.default_controller');
         $this->action =env('app.default_action');
