@@ -8,7 +8,7 @@
 // +----------------------------------------------------------------------
 // | Author: liu21st <liu21st@gmail.com>
 // +----------------------------------------------------------------------
-declare (strict_types = 1);
+declare (strict_types=1);
 
 namespace common;
 
@@ -22,6 +22,7 @@ use common\traits\InstanceTrait;
 class Env implements ArrayAccess
 {
     use InstanceTrait;
+
     /**
      * 环境变量数据
      * @var array
@@ -36,23 +37,27 @@ class Env implements ArrayAccess
     /**
      * 读取环境变量定义文件
      * @access public
+     *
      * @param string $file 环境变量定义文件
+     *
      * @return void
      */
     public function load(string $file): void
     {
-        $env = parse_ini_file($file, true) ?: [];
+        $env = parse_ini_file($file, TRUE) ?: [];
         $this->set($env);
     }
 
     /**
      * 获取环境变量值
      * @access public
-     * @param string $name    环境变量名
-     * @param mixed  $default 默认值
+     *
+     * @param string $name 环境变量名
+     * @param mixed $default 默认值
+     *
      * @return mixed
      */
-    public function get(string $name = null, $default = null)
+    public function get(string $name = NULL, $default = NULL)
     {
         if (is_null($name)) {
             return $this->data;
@@ -67,18 +72,18 @@ class Env implements ArrayAccess
         return $this->getEnv($name, $default);
     }
 
-    protected function getEnv(string $name, $default = null)
+    protected function getEnv(string $name, $default = NULL)
     {
         $result = getenv('PHP_' . $name);
 
-        if (false === $result) {
+        if (FALSE === $result) {
             return $default;
         }
 
         if ('false' === $result) {
-            $result = false;
+            $result = FALSE;
         } elseif ('true' === $result) {
-            $result = true;
+            $result = TRUE;
         }
 
         if (!isset($this->data[$name])) {
@@ -91,11 +96,13 @@ class Env implements ArrayAccess
     /**
      * 设置环境变量值
      * @access public
-     * @param string|array $env   环境变量
-     * @param mixed        $value 值
+     *
+     * @param string|array $env 环境变量
+     * @param mixed $value 值
+     *
      * @return void
      */
-    public function set($env, $value = null): void
+    public function set($env, $value = NULL): void
     {
         if (is_array($env)) {
             $env = array_change_key_case($env, CASE_UPPER);
@@ -119,7 +126,9 @@ class Env implements ArrayAccess
     /**
      * 检测是否存在环境变量
      * @access public
+     *
      * @param string $name 参数名
+     *
      * @return bool
      */
     public function has(string $name): bool
@@ -130,8 +139,9 @@ class Env implements ArrayAccess
     /**
      * 设置环境变量
      * @access public
-     * @param string $name  参数名
-     * @param mixed  $value 值
+     *
+     * @param string $name 参数名
+     * @param mixed $value 值
      */
     public function __set(string $name, $value): void
     {
@@ -141,7 +151,9 @@ class Env implements ArrayAccess
     /**
      * 获取环境变量
      * @access public
+     *
      * @param string $name 参数名
+     *
      * @return mixed
      */
     public function __get(string $name)
@@ -152,7 +164,9 @@ class Env implements ArrayAccess
     /**
      * 检测是否存在环境变量
      * @access public
+     *
      * @param string $name 参数名
+     *
      * @return bool
      */
     public function __isset(string $name): bool
