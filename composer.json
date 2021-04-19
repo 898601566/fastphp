@@ -7,7 +7,8 @@
     "viest/php-ext-xlswriter-ide-helper": "dev-master",
     "guzzlehttp/guzzle": "^7.2",
     "alex-lee/php-model": "^1.0",
-    "alex-lee/php-helper": "^1.0"
+    "alex-lee/php-helper": "^1.0",
+    "vlucas/phpdotenv": "^5.3"
   },
   "repositories": [
     {
