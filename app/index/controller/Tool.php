@@ -392,6 +392,29 @@ EOF;
         $this->sendHtml($html);
     }
 
+    /**
+     * 抄底计算器
+     */
+    public function bottomReadingCalculator()
+    {
+        $param = Request::instance()->input_extract([
+            'base' => 10000,
+            'rate' => 0.8,
+        ]);
+        $pre_base = $param['base'];
+        for ($i = 1; $i <= 5; $i++) {
+            $base = $pre_base * $param['rate'];
+            $ret[] = ['base' => $pre_base, 'rate' => $param['rate'], 'res' =>$base];
+            $pre_base = $base;
+        }
+
+        //输出
+        $this->assign('param', $param);
+        $this->assign('ret', $ret);
+        $html = $this->render();
+        $this->sendHtml($html);
+    }
+
     public function flex()
     {
         $html = $this->render();

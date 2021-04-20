@@ -19,8 +19,6 @@ class Fastphp
 
     public function __construct()
     {
-        //设置开发环境测试/正式
-        $this->setReporting();
 //        设置核心目录
         defined('CORE_PATH') or define('CORE_PATH', __DIR__);
 //        设置应用目录
@@ -35,6 +33,9 @@ class Fastphp
         $dotenv = Env::instance()->load(APP_PATH . ".env");
 //      根据配置开启调试模式
         defined('APP_DEBUG') or define('APP_DEBUG', env('app.app_debug'));
+        //设置开发环境测试/正式
+        $this->setReporting();
+
         //设置PDO连接数据库信息
         PDOOBJ::setConfig(env('database.host'),
             env('database.dbname'),
@@ -82,6 +83,7 @@ class Fastphp
             BaseException::instance()->throwException($request->action . '方法不存在');
             return NULL;
         }
+
         // 如果控制器和操作名存在，则实例化控制器，因为控制器对象里面
         // 还会用到控制器名和操作名，所以实例化的时候把他们俩的名称也
         // 传进去。结合Controller基类一起看
@@ -120,6 +122,7 @@ class Fastphp
      */
     public function setReporting()
     {
+
         if (APP_DEBUG == TRUE) {
             error_reporting(E_ALL);
             ini_set('display_errors', 'ON');
@@ -128,6 +131,7 @@ class Fastphp
             ini_set('display_errors', 'Off');
             ini_set('log_errors', 'On');
         }
+
     }
 
     // 自动加载类

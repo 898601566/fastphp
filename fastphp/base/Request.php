@@ -159,7 +159,7 @@ class Request
         //斜杆参数
         $this->get = $this->formatGet($url_arr);
         $this->post = $_POST;
-        $this->request = array_merge($this->get, $this->post);
+        $this->param = $this->request = array_merge($this->get, $this->post);
     }
 
     /**
@@ -202,7 +202,7 @@ class Request
     public function input_extract($rule, $request_method = '')
     {
         $ret = [];
-        $input = $this->input($request_method . '.');
+        $input = $this->input(empty($request_method) ? '' : $request_method . '.');
         foreach ($rule as $key => $value) {
             if (!is_numeric($key) && isset($input[$key])) {
                 $ret[$key] = $input[$key];
@@ -235,6 +235,7 @@ class Request
             // 默认为自动判断
             $method = 'param';
         }
+        return $this->$method;
     }
 
     /**
