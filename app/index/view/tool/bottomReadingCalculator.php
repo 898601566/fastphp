@@ -7,14 +7,16 @@
                 <label class="layui-form-label">基数</label>
                 <div class="layui-input-block">
                     <input type="text" name="base" required lay-verify="required" placeholder="请输入基数"
-                           autocomplete="off" class="layui-input" value="<?php echo $param['base'] ?>">
+                           style="width: 200px" autocomplete="off" class="layui-input"
+                           value="<?php echo $param['base'] ?>">
                 </div>
             </div>
             <div class="layui-form-item">
                 <label class="layui-form-label">比率</label>
                 <div class="layui-input-block">
                     <input type="text" name="rate" required lay-verify="required" placeholder="请输入比率"
-                           autocomplete="off" class="layui-input" value="<?php echo $param['rate'] ?>">
+                           style="width: 200px" autocomplete="off" class="layui-input" value="<?php echo
+                    $param['rate'] ?>">
                 </div>
             </div>
             <div class="layui-form-item">
@@ -27,7 +29,8 @@
         <div class="layui-card-body">
             <table class="layui-table">
                 <colgroup>
-                    <col width="150">
+                    <col width="200">
+                    <col width="200">
                     <col width="200">
                     <col>
                 </colgroup>

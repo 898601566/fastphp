@@ -407,13 +407,14 @@ EOF;
             $ret[] = ['base' => $pre_base, 'rate' => $param['rate'], 'res' =>$base];
             $pre_base = $base;
         }
-
         //输出
         $this->assign('param', $param);
         $this->assign('ret', $ret);
         $html = $this->render();
         $this->sendHtml($html);
     }
+
+
 
     public function flex()
     {
