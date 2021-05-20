@@ -18,7 +18,7 @@ class Item extends Model
      * 这里就是 item 表
      * @var string
      */
-    protected $table = 'item';
+    public $table = 'item';
     public $id;
     public $item_name;
 

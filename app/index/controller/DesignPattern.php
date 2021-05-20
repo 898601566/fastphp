@@ -6,9 +6,7 @@ use app\index\model\Item;
 use common\design_pattern\abstract_factory\MacFactory;
 use common\design_pattern\abstract_factory\WinFactory;
 use common\Http;
-use fastphp\base\Config;
 use fastphp\base\Controller;
-use fastphp\base\Request;
 
 class DesignPattern extends Controller
 {

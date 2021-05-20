@@ -7,10 +7,9 @@
 
 namespace app\index\controller;
 
-use common\exception\BaseException;
+use app\index\model\Page as PageModel;
 use Elasticsearch\ClientBuilder;
 use fastphp\base\Controller;
-use \app\index\model\Page as PageModel;
 
 class Page extends Controller
 {

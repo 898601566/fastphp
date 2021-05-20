@@ -2,9 +2,13 @@
 
 namespace app\index\controller;
 
+use app\index\model\Company;
 use app\index\model\Item;
+use app\index\model\Tcompany;
+use common\exception\BaseException;
 use fastphp\base\Controller;
 use fastphp\db\Query;
+use Swoole\Client\Exception;
 
 class Itemt extends Controller
 {
@@ -12,6 +16,30 @@ class Itemt extends Controller
     // 首页方法，测试框架自定义DB查询
     public function index()
     {
+
+        sdump(env("app.return_type"));
+        throw new Exception('dfgdfgdfg', 1);
+        BaseException::throwException(new Exception('sdf', 1));
+
+        $tcompany = (new Tcompany())->select()->toArray();
+        $company = (new Company())->select()->toArray();
+        $tcompany = array_column($tcompany, "name","id");
+        $company = array_column($company, "company_name","id");
+        $tcompany_map = $tcompany;
+        $str = "case company_id ";
+        foreach ($tcompany as $key => $value) {
+            if (array_search(trim($value), $company)) {
+                $tcompany_map[$key] = array_search(trim($value), $company);
+            $str .=  " when $key then $tcompany_map[$key] ";
+            } else {
+                $tcompany_map[$key] = 1;
+                unset($tcompany_map[$key]);
+            }
+        }
+        $str .="  else 1 end ";
+        sdump($str,$tcompany_map,$tcompany,
+            $company);
+
 //        return $this->json(['start_time'=>time(),'end_time'=>time()]);
         $keyword = isset($_GET['keyword']) ? $_GET['keyword'] : '';
         if ($keyword) {

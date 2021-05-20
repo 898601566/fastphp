@@ -11,6 +11,12 @@ class Sort
 {
     use InstanceTrait;
 
+    /**
+     * 交换数组的值
+     * @param $arr
+     * @param $index1
+     * @param $index2
+     */
     public function array_swap(&$arr, $index1, $index2)
     {
         $temp = $arr[$index1];
@@ -18,6 +24,13 @@ class Sort
         $arr[$index2] = $temp;
     }
 
+    /**
+     * 合并数组
+     * @param $arr1
+     * @param $arr2
+     *
+     * @return mixed
+     */
     public function array_union($arr1, $arr2)
     {
         foreach ($arr2 as $key => $value) {
@@ -26,6 +39,13 @@ class Sort
         return $arr1;
     }
 
+    /**
+     * 创建随机数字数组
+     * @param $num
+     * @param $max
+     *
+     * @return array
+     */
     public function createArr($num, $max)
     {
         $arr = [];
@@ -35,6 +55,13 @@ class Sort
         return $arr;
     }
 
+    /**
+     * 打印数组
+     * @param $arr
+     * @param string $name
+     *
+     * @return bool
+     */
     public function printArr($arr, $name = "")
     {
         if ($name) {
@@ -47,6 +74,12 @@ class Sort
         return TRUE;
     }
 
+    /**
+     * 泡沫排序
+     * @param $arr
+     *
+     * @return mixed
+     */
     public function bubble(&$arr)
     {
         $end_index = count($arr) - 1;
@@ -60,7 +93,15 @@ class Sort
         return $arr;
     }
 
-    public function getPivot(&$arr, $left_index, $right_index)
+    /**
+     * 快速排序获取支点
+     * @param $arr
+     * @param $left_index
+     * @param $right_index
+     *
+     * @return int
+     */
+    protected function getPivot(&$arr, $left_index, $right_index)
     {
         $flag = $arr[$left_index];
         while ($left_index < $right_index) {
@@ -76,6 +117,14 @@ class Sort
         return $left_index;
     }
 
+    /**
+     * 快速排序
+     * @param $arr
+     * @param $left_index
+     * @param $right_index
+     *
+     * @return mixed
+     */
     public function quickSort(&$arr, $left_index, $right_index)
     {
         if ($right_index > $left_index) {
@@ -86,6 +135,12 @@ class Sort
         return $arr;
     }
 
+    /**
+     * 桶排序
+     * @param $arr
+     *
+     * @return array|mixed
+     */
     public function bucket(&$arr)
     {
         $max = max($arr);
@@ -101,7 +156,14 @@ class Sort
         return $arr;
     }
 
-    public function radixSortStep(&$arr, $offset)
+    /**
+     * 基排步进
+     * @param $arr
+     * @param $offset
+     *
+     * @return array|mixed
+     */
+    protected function radixSortStep(&$arr, $offset)
     {
         $bucket = array_fill(0, 10, []);
         foreach ($arr as $key => $value) {
@@ -115,6 +177,12 @@ class Sort
         return $arr;
     }
 
+    /**
+     * 基排
+     * @param $arr
+     *
+     * @return array|mixed
+     */
     public function radixSort(&$arr)
     {
         $max_length = strlen(max($arr));
@@ -124,6 +192,12 @@ class Sort
         return $arr;
     }
 
+    /**
+     * 选择排序
+     * @param $arr
+     *
+     * @return mixed
+     */
     public function selectSort(&$arr)
     {
         $end_index = count($arr) - 1;
@@ -139,6 +213,12 @@ class Sort
         return $arr;
     }
 
+    /**
+     * 插入排序
+     * @param $arr
+     *
+     * @return mixed
+     */
     public function insertSort(&$arr)
     {
         $end_index = count($arr) - 1;
@@ -150,6 +230,12 @@ class Sort
         return $arr;
     }
 
+    /**
+     * 希尔排序
+     * @param $arr
+     *
+     * @return mixed
+     */
     public function shellSort(&$arr)
     {
         $count = count($arr);
@@ -164,7 +250,15 @@ class Sort
         return $arr;
     }
 
-    public function changeHeap(&$arr, $top_index, $end_index)
+    /**
+     * 变换堆
+     * @param $arr
+     * @param $top_index
+     * @param $end_index
+     *
+     * @return mixed
+     */
+    protected function changeHeap(&$arr, $top_index, $end_index)
     {
         $largest_index = $top_index;
         $left_index = $top_index * 2 + 1;
@@ -182,6 +276,12 @@ class Sort
         return $arr;
     }
 
+    /**
+     * 堆排
+     * @param $arr
+     *
+     * @return mixed
+     */
     public function heapSort(&$arr)
     {
         $count = count($arr);
@@ -196,7 +296,14 @@ class Sort
         return $arr;
     }
 
-    public function mergeSortStep(&$left, &$right)
+    /**
+     * 合并排序步进
+     * @param $left
+     * @param $right
+     *
+     * @return mixed
+     */
+    protected function mergeSortStep(&$left, &$right)
     {
         $left_index = 0;
         $right_index = 0;
@@ -215,6 +322,12 @@ class Sort
         return $temp_arr;
     }
 
+    /**
+     * 合并排序
+     * @param $arr
+     *
+     * @return mixed
+     */
     public function mergeSort($arr)
     {
         if (count($arr) <= 1) {

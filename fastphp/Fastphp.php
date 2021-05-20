@@ -2,13 +2,14 @@
 
 namespace fastphp;
 
-use common\Env;
 use common\exception\BaseException;
 use common\exception\ErrorHandler;
 use common\exception\ExceptionHandler;
+use common\exception\SystemException;
 use Dotenv\Dotenv;
 use fastphp\base\Request;
 use fastphp\base\Response;
+use Helper\EnvHelper;
 use model\PDOOBJ;
 
 
@@ -30,7 +31,7 @@ class Fastphp
 //        SPL Autoload
         spl_autoload_register([$this, 'loadClass']);
         //加载配置文件
-        $dotenv = Env::instance()->load(APP_PATH . ".env");
+        $dotenv = EnvHelper::instance()->load(APP_PATH . ".env");
 //      根据配置开启调试模式
         defined('APP_DEBUG') or define('APP_DEBUG', env('app.app_debug'));
         //设置开发环境测试/正式
@@ -41,9 +42,10 @@ class Fastphp
             env('database.dbname'),
             env('database.username'),
             env('database.password'));
+//        设置错误处理
+        set_error_handler([ErrorHandler::class, 'render']);
 //        设置异常处理
-        set_error_handler([ErrorHandler::instance(), 'render']);
-        set_exception_handler([ExceptionHandler::instance(), 'render']);
+        set_exception_handler([ExceptionHandler::class, 'render']);
 //        载入环境文件
     }
 
@@ -72,15 +74,15 @@ class Fastphp
         $controller = sprintf('app\%s\controller\%s', $request->module, $request->controller);
         $module = sprintf('%s/app/%s', APP_PATH, $request->module);
         if (!is_dir($module)) {
-            BaseException::instance()->throwException($request->controller . '模块不存在');
+            BaseException::throwException(SystemException::模块不存在);
             return NULL;
         }
         if (!class_exists($controller)) {
-            BaseException::instance()->throwException($request->controller . '控制器不存在');
+            BaseException::throwException(SystemException::控制器不存在);
             return NULL;
         }
         if (!is_callable([$controller, $request->action])) {
-            BaseException::instance()->throwException($request->action . '方法不存在');
+            BaseException::throwException(SystemException::方法不存在);
             return NULL;
         }
 

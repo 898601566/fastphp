@@ -2,9 +2,8 @@
 
 namespace app\index\model;
 
-use fastphp\base\InstanceTrait;
-use model\Model;
 use fastphp\db\Db;
+use model\Model;
 
 /**
  * 用户Model
@@ -17,5 +16,5 @@ class ToolHistory extends Model
      * 这里就是 item 表
      * @var string
      */
-    protected $table = 'tool_history';
+    public $table = 'tool_history';
 }

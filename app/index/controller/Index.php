@@ -2,9 +2,9 @@
 
 namespace app\index\controller;
 
+use app\models\Item;
 use common\ArrayTest;
 use fastphp\base\Controller;
-use app\models\Item;
 
 
 class Index extends Controller

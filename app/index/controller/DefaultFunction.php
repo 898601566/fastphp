@@ -2,38 +2,17 @@
 
 namespace app\index\controller;
 
-use common\exception\BaseException;
-use common\exception\ExceptionHandler;
+use app\models\Item;
 use common\ArrayTest;
 use common\Ob;
 use common\PdoExample;
 use common\Sort;
 use common\StringTest;
 use fastphp\base\Controller;
-use app\models\Item;
-use fastphp\base\Url;
 
 class DefaultFunction extends Controller
 {
-    public function exception_handler($exception)
-    {
-        echo "Uncaught exception 1: ", $exception->getMessage(), "finish script\n";
-    }
 
-    public function exceptionHandlerTest($str = "hello world")
-    {
-        $str = "3#";
-        $str = str_replace("第", '', $str);
-        $str = str_replace("栋", '#', $str);
-//        echo "<pre>";
-//        var_dump([$str]);
-//        var_dump([PARAM_STR]);
-//        var_dump([PARAM_ARRAY]);
-//        exit;
-        $exception = ExceptionHandler::instance();
-        set_exception_handler([ExceptionHandler::instance(), 'render']);
-        BaseException::instance()->throwException('Uncaught Exception');
-    }
 
     public function stringTest()
     {

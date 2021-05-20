@@ -186,8 +186,8 @@ class Tool extends Controller
         $str1 = '';
         $str2 = '';
         foreach ($source as $key => $value) {
-            $str1 .= "'{$value['field']},'\n";
-            $str2 .= "'{$value['field']}'=>'{$value['field']}'\n";
+            $str1 .= "'{$value['field']}',\n";
+            $str2 .= "'{$value['field']}'=>'{$value['field']},'\n";
         }
         return $str1 . "\n" . $str2;
     }

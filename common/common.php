@@ -1,6 +1,5 @@
 <?php
 
-use common\Env;
 
 /**
  *打印
@@ -114,15 +113,5 @@ function end_pre($print = 1)
     return $html_content;
 }
 
-function sql_type_to_php_type($str)
-{
-    $ret = preg_replace("/.*int.*/", 'int', $str);
-    $ret = preg_replace("/.*(char|text|date).*/", 'string', $ret);
-    $ret = preg_replace("/.*deci.*/", 'float', $ret);
-    return $ret;
-}
 
-function env($var,$default=null)
-{
-    return Env::instance()->get($var,$default);
-}
+

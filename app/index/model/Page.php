@@ -3,8 +3,8 @@
 namespace app\index\model;
 
 use fastphp\base\InstanceTrait;
-use model\Model;
 use fastphp\db\Db;
+use model\Model;
 
 /**
  * 用户Model
@@ -18,7 +18,7 @@ class Page extends Model
      * 这里就是 item 表
      * @var string
      */
-    protected $table = 'page';
+    public $table = 'page';
 
     /**
      * 搜索功能，因为Sql父类里面没有现成的like搜索，
