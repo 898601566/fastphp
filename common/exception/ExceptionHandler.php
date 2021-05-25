@@ -15,12 +15,12 @@ class ExceptionHandler extends \Helper\exception\ExceptionHandler
 
     public static function render(\Throwable $e)
     {
+        sdump($e);
         if (parent::render($e)) {
             if (FALSE == $e instanceof \Helper\exception\BaseException) {
                 static::render($e);
             }
         }
-
     }
 
     /**

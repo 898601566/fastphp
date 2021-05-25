@@ -401,10 +401,18 @@ EOF;
             'base' => 10000,
             'rate' => 0.8,
         ]);
+        $fib_rate = [0.191,0.236,0.382,0.5,0.618,0.809];
+        $fib_rate_count = count($fib_rate);
+        $fib_rate = array_reverse($fib_rate);
         $pre_base = $param['base'];
-        for ($i = 1; $i <= 5; $i++) {
+        for ($i = 0; $i < $fib_rate_count; $i++) {
             $base = $pre_base * $param['rate'];
-            $ret[] = ['base' => $pre_base, 'rate' => $param['rate'], 'res' =>$base];
+            $ret[] = [
+                'base' => ceil($base)
+                , 'rate' => round($base / $param['base'], 2)
+                , 'fib_res' => ceil($param['base'] * $fib_rate[$i])
+                , 'fib_rate' => $fib_rate[$i]
+            ];
             $pre_base = $base;
         }
         //输出

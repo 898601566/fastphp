@@ -36,17 +36,27 @@
                 </colgroup>
                 <thead>
                 <tr>
-                    <th>基数</th>
-                    <th>比例</th>
-                    <th>结果</th>
+                    <th>黄金分割率</th>
+                    <th>黄金分割结果</th>
+                    <th>黄金分割结果1(1.191)</th>
+                    <th>黄金分割结果2(1.236)</th>
+                    <th>黄金分割结果3(1.382)</th>
+                    <th>黄金分割结果4(1.5)</th>
+                    <th>比率指数结果</th>
+                    <th>买入</th>
                 </tr>
                 </thead>
                 <tbody>
                 <?php foreach ($ret as $key => $value) { ?>
                     <tr>
+                        <td><?php echo $value['fib_rate'] ?></td>
+                        <td><?php echo $value['fib_res'] ?></td>
+                        <td><?php echo ceil($value['fib_res'] / 1.191) ?></td>
+                        <td><?php echo ceil($value['fib_res'] / 1.236) ?></td>
+                        <td><?php echo ceil($value['fib_res'] / 1.382) ?></td>
+                        <td><?php echo ceil($value['fib_res'] / 1.5) ?></td>
                         <td><?php echo $value['base'] ?></td>
-                        <td><?php echo $value['rate'] ?></td>
-                        <td><?php echo $value['res'] ?></td>
+                        <td><?php echo ($key+1) * 25 ?></td>
                     </tr>
                 <?php } ?>
                 </tbody>

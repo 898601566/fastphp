@@ -16,7 +16,11 @@ class Itemt extends Controller
     // 首页方法，测试框架自定义DB查询
     public function index()
     {
-
+        $a = ["new string"];
+        $c = $b = $a;
+        xdebug_debug_zval( 'a' );
+        unset( $b, $c );
+        xdebug_debug_zval( 'a' );
         sdump(env("app.return_type"));
         throw new Exception('dfgdfgdfg', 1);
         BaseException::throwException(new Exception('sdf', 1));
