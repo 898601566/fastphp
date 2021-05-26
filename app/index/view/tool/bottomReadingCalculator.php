@@ -38,12 +38,12 @@
                 <tr>
                     <th>黄金分割率</th>
                     <th>黄金分割结果</th>
-                    <th>黄金分割结果1(1.191)</th>
-                    <th>黄金分割结果2(1.236)</th>
-                    <th>黄金分割结果3(1.382)</th>
-                    <th>黄金分割结果4(1.5)</th>
+                    <th>黄金分割结果1(除1.191)</th>
+                    <th>黄金分割结果2(除1.236)</th>
+                    <th>黄金分割结果3(除1.382)</th>
                     <th>比率指数结果</th>
-                    <th>买入</th>
+                    <th>买入(u)</th>
+                    <th>卖出u</th>
                 </tr>
                 </thead>
                 <tbody>
@@ -51,12 +51,12 @@
                     <tr>
                         <td><?php echo $value['fib_rate'] ?></td>
                         <td><?php echo $value['fib_res'] ?></td>
-                        <td><?php echo round($value['fib_res'] / 1.191,5) ?></td>
-                        <td><?php echo round($value['fib_res'] / 1.236,5) ?></td>
-                        <td><?php echo round($value['fib_res'] / 1.382,5) ?></td>
-                        <td><?php echo round($value['fib_res'] / 1.5,5) ?></td>
+                        <td><?php echo round($value['fib_res'] / 1.191, 5) ?></td>
+                        <td><?php echo round($value['fib_res'] / 1.236, 5) ?></td>
+                        <td><?php echo round($value['fib_res'] / 1.382, 5) ?></td>
                         <td><?php echo $value['base'] ?></td>
-                        <td><?php echo ($key+1) * 25 ?></td>
+                        <td><?php echo ($key + 1) * 25 ?></td>
+                        <td><?php echo (($key + 1) * 25 < 100) ? 1 : 2 ?></td>
                     </tr>
                 <?php } ?>
                 </tbody>
