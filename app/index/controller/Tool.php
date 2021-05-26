@@ -408,9 +408,9 @@ EOF;
         for ($i = 0; $i < $fib_rate_count; $i++) {
             $base = $pre_base * $param['rate'];
             $ret[] = [
-                'base' => ceil($base)
+                'base' => round($base,5)
                 , 'rate' => round($base / $param['base'], 2)
-                , 'fib_res' => ceil($param['base'] * $fib_rate[$i])
+                , 'fib_res' => round($param['base'] * $fib_rate[$i],5)
                 , 'fib_rate' => $fib_rate[$i]
             ];
             $pre_base = $base;

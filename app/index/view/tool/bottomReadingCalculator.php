@@ -51,10 +51,10 @@
                     <tr>
                         <td><?php echo $value['fib_rate'] ?></td>
                         <td><?php echo $value['fib_res'] ?></td>
-                        <td><?php echo ceil($value['fib_res'] / 1.191) ?></td>
-                        <td><?php echo ceil($value['fib_res'] / 1.236) ?></td>
-                        <td><?php echo ceil($value['fib_res'] / 1.382) ?></td>
-                        <td><?php echo ceil($value['fib_res'] / 1.5) ?></td>
+                        <td><?php echo round($value['fib_res'] / 1.191,5) ?></td>
+                        <td><?php echo round($value['fib_res'] / 1.236,5) ?></td>
+                        <td><?php echo round($value['fib_res'] / 1.382,5) ?></td>
+                        <td><?php echo round($value['fib_res'] / 1.5,5) ?></td>
                         <td><?php echo $value['base'] ?></td>
                         <td><?php echo ($key+1) * 25 ?></td>
                     </tr>

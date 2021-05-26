@@ -168,7 +168,7 @@ class Request
     public function initHost()
     {
         $this->host =
-            rtrim(sprintf('//%s/%s', $_SERVER['HTTP_HOST'], Config::instance()->load('config.project_name')), '/');
+            rtrim(sprintf('//%s/%s', $_SERVER['HTTP_HOST'], env('app.project_name'), '/'));
     }
 
     /**
