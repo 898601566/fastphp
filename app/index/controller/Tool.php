@@ -404,11 +404,7 @@ EOF;
         ];
         $excel = new \Vtiful\Kernel\Excel($config);
 // fileName 会自动创建一个工作表，你可以自定义该工作表名称，工作表名称为可选参数
-        $filePath = $excel->fileName('trade.xlsx', '币币')
-                          ->header([
-                              '黄金分割率','黄金分割结果', '黄金分割结果/1.191', '黄金分割结果/1.236',
-                              '黄金分割结果/1.382', '黄金分割结果*0.819','黄金分割结果*0.618',
-                              '指数结果', '买入', '利润']);
+        $filePath = $excel->fileName('trade.xlsx', '币币');
         $bi_map_high = [
             'BNB√' => '691',
             'BTC√' => '64854',
@@ -425,25 +421,23 @@ EOF;
             'SHIB' => '5000',
         ];
         $data = [];
-        $mergeCellrows = [2];
-        $i = 2;
+        $mergeCellrows = [1];
+        $i = 1;
         foreach ($bi_map_high as $key => $value) {
             $data[] = ["$key($value)"];
             $i++;
-            $temp = $this->biDate($value,'0.618');
-            foreach ($temp as $key2 => $value2) {
-                $data[] = [
-                    $value2['fib_rate'], $value2['fib_res'], $value2['fib_res1']
-                    , $value2['fib_res2'], $value2['fib_res3'], $value2['fib_res4']
-                    , $value2['fib_res5'], $value2['base']
-                    , $value2['buy_in'], $value2['profit'],
-                ];
+            $biDate = $this->biDate($value, '0.618');
+            foreach ($biDate['data'] as $key2 => $value2) {
+                $temp = [];
+                foreach ($biDate['title'] as $key3 => $value3) {
+                    $temp[] =  $value2[$key3];
+                }
+                $data[] = $temp;
             }
-            $i += count($temp);
+            $i += count($biDate['data']);
             $mergeCellrows[] = $i;
         }
         try {
-//            $format = new \Vtiful\Kernel\Format($excel->getHandle());
             $excel->data($data);
             $i = 0;
             foreach ($bi_map_high as $key => $value) {
@@ -452,21 +446,35 @@ EOF;
                 $i++;
             }
             $excel->output();
-        }catch (\Exception $exception){
+        }
+        catch (\Exception $exception) {
             sdump($exception);
         }
+        sdump($data);
     }
 
-    protected function biDate($base="10000",$rate="0.618")
+    protected function biDate($base = "10000", $rate = "0.618")
     {
-        $fib_rate = [0.191,0.236,0.382,0.5,0.618,0.809];
+        $fib_rate = [0.191, 0.236, 0.382, 0.5, 0.618, 0.809];
         $fib_rate_count = count($fib_rate);
         $fib_rate = array_reverse($fib_rate);
         $pre_base = $base;
-        $ret = [];
+        $data = [];
+        $title = [
+            'fib_res' => '黄金分割结果'
+            , 'fib_res1' => '黄金分割结果/1.191'
+            , 'fib_res2' => '黄金分割结果/1.236'
+            , 'fib_res3' => '黄金分割结果/1.382'
+            , 'fib_res4' => '黄金分割结果*0.819'
+            , 'fib_res5' => '黄金分割结果*0.618'
+            , 'index_result' => '指数结果'
+            , 'fib_rate' => '黄金分割率'
+            , 'buy_in' => '买入'
+            , 'profit' => '利润',
+        ];
         for ($i = 0; $i < $fib_rate_count; $i++) {
-            $ret[] = [
-                'base' => round($pre_base * $rate,5)
+            $data[] = [
+                'index_result' => round($pre_base * $rate, 5)
                 , 'fib_res' => round($base * $fib_rate[$i], 5)
                 , 'fib_res1' => round($base * $fib_rate[$i] / 1.191, 5)
                 , 'fib_res2' => round($base * $fib_rate[$i] / 1.236, 5)
@@ -475,10 +483,12 @@ EOF;
                 , 'fib_res5' => round($base * $fib_rate[$i] * 0.618, 5)
                 , 'fib_rate' => $fib_rate[$i]
                 , 'buy_in' => ($i + 1) * 25
-                , 'profit' => (($i + 1) * 25 < 100) ? 1 : 2
+                , 'profit' => (($i + 1) * 25 < 100) ? 1 : 2,
             ];
             $pre_base = $pre_base * $rate;
         }
+        $ret['data'] = $data;
+        $ret['title'] = $title;
         return $ret;
     }
 
@@ -491,14 +501,13 @@ EOF;
             'base' => 10000,
             'rate' => 0.8,
         ]);
-        $ret = $this->biDate($param['base'],$param['rate']);
+        $ret = $this->biDate($param['base'], $param['rate']);
         //输出
         $this->assign('param', $param);
         $this->assign('ret', $ret);
         $html = $this->render();
         $this->sendHtml($html);
     }
-
 
 
     public function flex()
