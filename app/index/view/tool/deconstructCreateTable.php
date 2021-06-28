@@ -1,5 +1,5 @@
 <div class="layui-card">
-  <div class="layui-card-header"><h3>正则表达式处理建表语句</h3></div>
+  <div class="layui-card-header"><h3>解析建表语句</h3></div>
   <div class="layui-card-body">
     <form action="<?php echo url('deconstructCreateTable') ?>" method="post" class="layui-form " style="max-width: 800px">
       <div class="layui-form-item layui-form-text">

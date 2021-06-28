@@ -91,13 +91,14 @@ class Tool extends Controller
                 return strlen($child_str) > 3;
             });
 
-            $apidoc = $hyperf_request_str = $hyperf_responce_str = $query_str = '';
+            $java_vo = $apidoc = $hyperf_request_str = $hyperf_responce_str = $query_str = $java_entity = '';
             foreach ($str_arr as $key => $value) {
                 $str = preg_replace("/{$pattern_str}/", '$1,$2$3', $value);
                 $str = explode(",", $str);
                 $field = $str[0];
                 $type = $str[1];
                 $php_type = StringHelper::sqlTypeToPhpType($type);
+                $java_type = StringHelper::sqlTypeToJavaType($type);
 
                 $value = strstr($value, 'COMMENT');
                 $comment = preg_replace("/.*'(.*)'.*/", '$1', $value);
@@ -120,11 +121,11 @@ class Tool extends Controller
                         $example = 0;
                         break;
                 }
-
                 $ret[$key] = [
                     'field' => $field,
                     'type' => $type,
                     'php_type' => $php_type,
+                    'java_type' => $java_type,
                     'comment' => $comment,
                     'example' => $example,
                 ];
@@ -139,6 +140,7 @@ class Tool extends Controller
                 }
                 $hyperf_responce_str .= " * @ResponseParam(n=\"list.0.{$field}\",t=\"{$php_type}\",d=\"{$comment}\",e=\"{$example}\",)\n";
                 $apidoc .= "@Returned(\"$field\",type=\"$type\",default=\"$example\",desc=\"$comment\")\n";
+
                 $query_str .= "&$field=$comment";
             }
             $doclever = $this->doclever($ret);
@@ -147,7 +149,10 @@ class Tool extends Controller
             $field_key_str = $this->getFieldParam($ret);
             $field_map_str = $this->getFieldMapParam($ret);
             $query_str = substr($query_str, 1);
-            $ret = compact('apidoc', 'field_key_str', 'field_map_str', 'hyperf_request_str',
+            $javaHashMap = $this->javaHashMap($ret);
+            $javaEntity =$this->javaEntity($ret);
+            $javaVO =$this->javaVo($ret);
+            $ret = compact('javaHashMap','javaVO', 'javaEntity', 'apidoc', 'field_key_str', 'field_map_str', 'hyperf_request_str',
                 'hyperf_responce_str', 'query_str', 'param_where', 'laravel_param_where');
         }
         $this->assign('source', $source);
@@ -203,6 +208,67 @@ class Tool extends Controller
         }
         return $str;
     }
+
+    /**
+     * 生成javaVo文档
+     *
+     * @param $source
+     *
+     * @return string
+     */
+    protected function javaVo($source)
+    {
+        $str = '';
+        foreach ($source as $key => $value) {
+            $comment = $value['comment'];
+            $field = $value['field'];
+            $java_type = $value['java_type'];
+            $camelize_field = StringHelper::camelize($field);
+            $str .= " @ApiModelProperty(value = \"$comment\", name = \"$camelize_field\")\n 
+                private $java_type $camelize_field;\n\n";
+        }
+        return $str;
+    }
+
+    /**
+     * 生成javaEntity文档
+     *
+     * @param $source
+     *
+     * @return string
+     */
+    protected function javaEntity($source)
+    {
+        $str = '';
+        foreach ($source as $key => $value) {
+            $comment = $value['comment'];
+            $field = $value['field'];
+            $java_type = $value['java_type'];
+            $camelize_field = StringHelper::camelize($field);
+            $str .= "private $java_type $camelize_field;\n";
+        }
+        return $str;
+    }
+
+    /**
+     * 生成javaHashMap文档
+     *
+     * @param $source
+     *
+     * @return string
+     */
+    protected function javaHashMap($source)
+    {
+        $str = '';
+        foreach ($source as $key => $value) {
+            $field = $value['field'];
+            $camelize_field = StringHelper::camelize($field);
+            $first_up_camelize_field = ucfirst($camelize_field);
+            $str .= "item.put(\"$camelize_field\",value.get$first_up_camelize_field())\n";
+        }
+        return $str;
+    }
+
 
     /**
      * 生成ParamWhere文档
@@ -430,7 +496,7 @@ EOF;
             foreach ($biDate['data'] as $key2 => $value2) {
                 $temp = [];
                 foreach ($biDate['title'] as $key3 => $value3) {
-                    $temp[] =  $value2[$key3];
+                    $temp[] = $value2[$key3];
                 }
                 $data[] = $temp;
             }

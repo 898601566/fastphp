@@ -75,7 +75,7 @@ class Sort
     }
 
     /**
-     * 泡沫排序
+     * 冒泡排序
      * @param $arr
      *
      * @return mixed
@@ -83,8 +83,8 @@ class Sort
     public function bubble(&$arr)
     {
         $end_index = count($arr) - 1;
-        for ($i = 0; $i <= $end_index; $i++) {
-            for ($j = 0; $j <= $end_index - $i - 1; $j++) {
+        for ($i = 1; $i <= $end_index; $i++) {
+            for ($j = 0; $j <= $end_index - $i; $j++) {
                 if ($arr[$j + 1] < $arr[$j]) {
                     $this->array_swap($arr, $j, $j + 1);
                 }
@@ -129,8 +129,8 @@ class Sort
     {
         if ($right_index > $left_index) {
             $pivot = $this->getPivot($arr, $left_index, $right_index);
-            $left = $this->quickSort($arr, $left_index, $pivot - 1);
-            $right = $this->quickSort($arr, $pivot + 1, $right_index);
+            $this->quickSort($arr, $left_index, $pivot - 1);
+            $this->quickSort($arr, $pivot + 1, $right_index);
         }
         return $arr;
     }
