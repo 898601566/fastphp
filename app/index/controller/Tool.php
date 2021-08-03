@@ -3,11 +3,16 @@
 namespace app\index\controller;
 
 use common\Http;
+use common\leetCode\Leaky;
+use common\leetCode\LRUCache;
+use common\leetCode\TokenBucket;
 use common\template\Doclever;
 use fastphp\base\Config;
 use fastphp\base\Controller;
 use fastphp\base\Request;
 use Helper\StringHelper;
+use PhpAmqpLib\Connection\AMQPStreamConnection;
+use PhpAmqpLib\Message\AMQPMessage;
 
 class Tool extends Controller
 {
@@ -150,9 +155,10 @@ class Tool extends Controller
             $field_map_str = $this->getFieldMapParam($ret);
             $query_str = substr($query_str, 1);
             $javaHashMap = $this->javaHashMap($ret);
-            $javaEntity =$this->javaEntity($ret);
-            $javaVO =$this->javaVo($ret);
-            $ret = compact('javaHashMap','javaVO', 'javaEntity', 'apidoc', 'field_key_str', 'field_map_str', 'hyperf_request_str',
+            $javaEntity = $this->javaEntity($ret);
+            $javaVO = $this->javaVo($ret);
+            $ret = compact('javaHashMap', 'javaVO', 'javaEntity', 'apidoc', 'field_key_str', 'field_map_str',
+                'hyperf_request_str',
                 'hyperf_responce_str', 'query_str', 'param_where', 'laravel_param_where');
         }
         $this->assign('source', $source);
@@ -645,5 +651,198 @@ EOF;
         $this->sendHtml($html);
     }
 
+    /**
+     *漏桶算法
+     */
+    public function leaky()
+    {
+        $leaky = new Leaky();
+        $leaky->run();
+        sdump(1);
+//        $this->sendHtml($html);
+    }
+
+    /**
+     *令牌桶算法
+     */
+    public function tokenBucket()
+    {
+        $tokenBucket = new TokenBucket();
+        $tokenBucket->run();
+    }
+
+    /**
+     * LRU算法
+     */
+    public function LRUCache()
+    {
+        echo "<pre>";
+        $LRUCache = new LRUCache(3);
+        $LRUCache->run();
+        echo "</pre>";
+    }
+
+    /**
+     * rabbitMQ
+     */
+    public function RabbitMQPublish()
+    {
+        $connection = new AMQPStreamConnection(
+            'rabbitmq',
+            5672,
+            'rabbitmq',
+            'Ra225851');
+        // 创建通道
+        $channel = $connection->channel();
+
+// 创建队列
+        $channel->queue_declare('hello', FALSE, FALSE, FALSE, FALSE);
+        $msg_content = '666';
+        $msg = new AMQPMessage($msg_content);
+// 通过默认的交换机发送消息到队列 (消息内容, 默认交换机, 路由键);
+        $channel->basic_publish($msg, '', 'hello');
+        echo " [x] Sent '{$msg_content}'\n";
+
+        $channel->close();
+        $connection->close();
+    }
+
+    /**
+     * rabbitMQ
+     */
+    public function RabbitMQConsume()
+    {
+        $connection = new AMQPStreamConnection(
+            'rabbitmq',
+            5672,
+            'rabbitmq',
+            'Ra225851');
+        // 创建通道
+        $channel = $connection->channel();
+
+// 创建队列
+        $channel->queue_declare('hello', FALSE, FALSE, FALSE, FALSE);
+        echo " [*] Waiting for messages. To exit press CTRL+C\n";
+        $callback = function ($msg) {
+            echo ' [x] Received ', $msg->body, "\n";
+        };
+// 通过默认的交换机发送消息到队列 (消息内容, 默认交换机, 路由键);
+        $channel->basic_consume('hello', '', FALSE, TRUE,
+            FALSE, FALSE, $callback);
+//        while ($channel->is_consuming()) {
+//            $channel->wait();
+//        }
+        echo 666;
+        $channel->close();
+        $connection->close();
+    }
+
+    public function zSetFollowAndFans()
+    {
+        $this->_redis = new \Redis();
+        $this->_redis->connect('redis');
+//关注
+        $this->_redis->zAdd("my_id:follow", time(), "other_id");
+        $this->_redis->zAdd("other_id:fans", time(), "my_id");
+//取关
+        $this->_redis->zRem("my_id:follow", "other_id");
+        $this->_redis->zRem("other_id:fans", "my_id");
+//关注列表
+        $this->_redis->zRange("my_id:follow", 0, -1);
+        $this->_redis->zRange("other_id:follow", 0, -1);
+//粉丝列表
+        $this->_redis->zRevRange("my_id:fans", 0, -1, TRUE);//逆序
+        $this->_redis->zRange("my_id:fans", 0, -1, TRUE);//正序
+//是否互粉
+        $this->_redis->zScore("my_id:fans", other);
+        $this->_redis->zScore("my_id:follow", other);
+//关注数
+        $this->_redis->zCard("my_id:fans");
+        $this->_redis->zCard("my_id:follow");
+//关注数
+        $this->_redis->zRangeByScore("my_id:follow");
+
+    }
+
+    //滑动窗口限流
+    public function runCheckLimits($rules, $key, $tel)
+    {
+        /*滑动窗口短信发送限流算法
+        1.有两条规则
+         基于IP的限制和基于手机号的限制
+         IP规则:
+
+         1分钟限制5
+         10分钟限制30
+         1小时限制50
+
+         手机号规则:
+         1分钟限制5
+         10分钟限制5
+         1小时限制10
+        */
+//IP规则
+        $ipRules = [
+            60 => 5,
+            600 => 30,
+            3600 => 50,
+        ];
+//手机号规则
+        $phoneRules = [
+            60 => 1,
+            600 => 5,
+            3600 => 10,
+        ];
+//
+//        $r = checkLimits($ipRules,$_SERVER["REMOTE_ADDR"]);
+//        var_dump($r);
+
+        $r = checkLimits($phoneRules, $_GET['tel']);
+        var_dump($r);
+    }
+
+    /**
+     * 滑动窗口限流
+     * 随着时间的流动 , 进行动态的删减区间内的数据 , 限制时获取区间内的数据
+     * @param array $rules
+     * @param string $title
+     *
+     * @return bool
+     */
+    public function checkLimits(array $rules, string $title)
+    {
+        $redis = new \Redis();
+        $redis->connect('115.159.28.111', 1991);
+        foreach ($rules as $expire => $limit) {
+            //有序集合key
+            $redisKey = "sendlimit" . ":{$title}" . ":$expire";
+            $time = time();
+            $value = microtime() . mt_rand(0, 10000);
+            //事务
+            $redis->multi();
+            //根据现在时间和规则时间的差,移除过期(窗口以外)的数据
+            $redis->zRemRangeByScore($redisKey, 0, $time - $expire);
+            //将数据加入zsort,第二个参数是score,第三个参数是value
+            $redis->zAdd($redisKey, $time, $value);
+            //设置过期时间
+            $redis->expire($redisKey, $expire);
+            //获取zsort排序结果
+            $redis->zRange($redisKey, 0, -1, TRUE);
+            //事务执行,获取exec结果
+            $execRet = $redis->exec();
+            //$execRet][3]是zrange的返回值
+            if (empty($execRet[3])) {
+                break;
+            } else {
+                $zrang = $execRet[3];
+            }
+            $nums = count($zrang);
+
+            if ($nums >= $limit) {
+                return FALSE;
+            }
+        }
+        return TRUE;
+    }
 
 }
