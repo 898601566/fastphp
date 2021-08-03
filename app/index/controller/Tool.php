@@ -656,7 +656,7 @@ EOF;
      */
     public function leaky()
     {
-        $leaky = new Leaky();
+        $leaky = new Leaky(50,1);
         $leaky->run();
         sdump(1);
 //        $this->sendHtml($html);

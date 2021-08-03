@@ -4,13 +4,30 @@ namespace common\leetCode;
 
 class Leaky
 {
-    public const contain = 50;
-    public const leakSpeed = 1;
-    public static $water = 0;
-    public static $preTime = 0;
+    public $contain = 0;
+    public $leakSpeed = 0;
+    public $water = 0;
+    public $preTime = 0;
+    public $_redis = 0;
 
     /**
-     * [leaky php实现漏桶算法]
+     * @param $contain 容量
+     * @param $leakSpeed 漏出速度
+     */
+    public function __construct($contain, $leakSpeed)
+    {
+        $this->_redis = new \Redis();
+        $this->_redis->connect('redis');
+        $this->_redis->hMSet("leaky", [
+            'contain' => $contain,
+            'leakSpeed' => $leakSpeed,
+            'water' => $this->water,
+            'preTime' => $this->leakSpeed,
+        ]);
+    }
+
+    /**
+     * 漏桶算法
      * @Author
      * @DateTime
      *
@@ -20,24 +37,24 @@ class Leaky
      */
     public function leaky($addNum)
     {
+        $leaky = $this->_redis->hGetAll("leaky");
         $curTime = time();
         //上次结束到本次开始，流出去的水
-        $leakWater = ($curTime - static::$preTime) * static::leakSpeed;
+        $leakWater = ($curTime - $leaky['preTime']) * $leaky['leakSpeed'];
         //上次结束时候的水量减去流出去的水，也就是本次初始水量
-        echo "water:" . static::$water.",leakWater:".$leakWater."<br>";
-        static::$water = static::$water - $leakWater;
+        $leaky['water'] = $leaky['water'] - $leakWater;
         //水量不可能为负，漏出大于进入则水量为0
-        static::$water = (static::$water >= 0) ? static::$water : 0;
+        $leaky['water'] = ($leaky['water'] >= 0) ? $leaky['water'] : 0;
         //更新本次漏完水的时间
-        static::$preTime = $curTime;
+        $leaky['preTime'] = $curTime;
         //水小于总容量则可注入，否则不可注入
-        if ((static::$water + $addNum) <= static::contain) {
-            static::$water += $addNum;
-            echo "水没满继续浪" . static::$water."<br>";
+        if (($leaky['water'] + $addNum) <= $leaky['contain']) {
+            $leaky['water'] += $addNum;
+            $this->_redis->hMSet("leaky", $leaky);
             return TRUE;
         } else {
-            static::$water = static::contain;
-            echo "水满了" . static::$water."<br>";
+            $leaky['water'] = $leaky['contain'];
+            $this->_redis->hMSet("leaky", $leaky);
             return FALSE;
         }
     }
@@ -45,10 +62,10 @@ class Leaky
     public function run()
     {
 
-        for ($i = 0; $i < 50; $i++) {
+        for ($i = 0; $i < 30; $i++) {
             $res = $this->leaky($i);
-//            var_dump($res);
-            usleep(500000);
+            var_dump($res);
+            usleep(100000);
         }
 
     }
