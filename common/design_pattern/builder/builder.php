@@ -57,9 +57,9 @@ class Package
 abstract class Builder
 { // 建造者抽象类
 
-    public abstract function buildDrink();
+    public abstract function addDrink();
 
-    public abstract function buildMeal();
+    public abstract function addMeal();
 
     public abstract function getResult();
 }
@@ -74,12 +74,12 @@ class ConcreteBuilder1 extends Builder
         $this->product = new Package();
     }
 
-    public function buildDrink()
+    public function addDrink()
     {
         $this->product->add(new Juice());
     }
 
-    public function buildMeal()
+    public function addMeal()
     {
         $this->product->add(new noodles());
     }
@@ -101,12 +101,12 @@ class ConcreteBuilder2 extends Builder
         $this->product = new Package();
     }
 
-    public function buildDrink()
+    public function addDrink()
     {
         $this->product->add(new Juice());
     }
 
-    public function buildMeal()
+    public function addMeal()
     {
         $this->product->add(new rices());
     }
@@ -121,7 +121,7 @@ class ConcreteBuilder2 extends Builder
 class Director
 { //导演者
 
-    private $builder;
+    private Builder $builder;
 
     public function bind(Builder $builder)
     {
@@ -130,11 +130,12 @@ class Director
 
     public function build()
     {
-        try{
-
-        $this->builder->build();
-        return $this->builder->getResult();
-        }catch (Exception $e){
+        try {
+            $this->builder->addDrink();
+            $this->builder->addMeal();
+            return $this->builder->getResult();
+        }
+        catch (Exception $e) {
             echo "<pre>";
             var_dump([$e]);
             exit;;
