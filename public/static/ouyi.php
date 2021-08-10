@@ -3,6 +3,38 @@ error_reporting(E_ALL);
 ini_set('display_errors', 'ON');
 define("DATA_URL", "https://www.ouyi.cc/priapi/v5/market/candles");
 define("LIMIT", "60");
+define("SIZE", "200");
+define("HISTORY", TRUE);
+define("WEIXIN", FALSE);
+define("EMAIL", TRUE);
+define("CYCLE", ['1W']);
+define("BI", [
+//    'UNI-USDT',
+//    'BTC-USDT',
+//    'ETC-USDT',
+//    'BCH-USDT',
+//    'FIL-USDT',
+//    'LINK-USDT',
+    'DOGE-USDT',
+//    'ETH-USDT',
+//    'EOS-USDT',
+//    'THETA-USDT',
+//    'LTC-USDT',
+//    'DOT-USDT',
+//    'ADA-USDT',
+//    'EGLD-USDT',
+//    'TRX-USDT',
+//    'XLM-USDT',
+//    'XRP-USDT',
+//    'OKB-USDT',
+//    'GRT-USDT',
+//    'IOTA-USDT',
+//    'BSV-USDT',
+
+    //        'BNB-USDT',
+    //        'O3-USDT',
+    //'CSPR-USDT',
+]);
 
 /**
  * 打印
@@ -223,9 +255,12 @@ function checkDateOpportunity($timestamp, $bar, $instid)
         $title = analysis($search_res['data'], $instid);
         foreach ($title as $time => $value) {
             $time /= 1000;
-            if ($timestamp_week == $time) {
-                $GLOBALS['mail_content'] .= $value . "<br>";
-//                $GLOBALS['mail_content'] .= date("Y-m-d", $time) . " " . $value . "<br>";
+            if (HISTORY) {
+                $GLOBALS['mail_content'] .= date("Y-m-d", $time) . " " . $value . "<br>";
+            } else {
+                if ($timestamp_week == $time) {
+                    $GLOBALS['mail_content'] .= $value . "<br>";
+                }
             }
         }
     }
@@ -273,9 +308,7 @@ function analysis($marketData, $instid)
                 $ma10[$timestamp] = array_sum($ma10_value[$timestamp]) / 10;
             }
         }
-        //最小差值
-        $minDifference = (array_sum($ma5) + array_sum($ma10)) /
-                         (count($ma5_value) + count($ma10_value) * 2 * 100);
+
         //计算平均线值
         foreach ($ma10_value as $timestamp => $item) {
             if (count($ma10_value[$timestamp]) < 10) {
@@ -293,6 +326,9 @@ function analysis($marketData, $instid)
         $ma5 = array_reverse($ma5, TRUE);
         foreach ($ma10 as $timestamp => $item) {
             if (!empty($pre_timestamp)) {
+                //最小差值
+                $minDifference = ($ma5[$timestamp] + $ma5[$pre_timestamp] + $ma10[$timestamp] + $ma10[$pre_timestamp]) /
+                                 (4 * SIZE);
                 //五日平均线和十日平均线黄金交叉
                 if ($ma5[$timestamp] <= $ma10[$timestamp] + $minDifference &&
                     $ma5[$timestamp] >= $ma10[$timestamp] - $minDifference) {
@@ -301,15 +337,26 @@ function analysis($marketData, $instid)
                     } else {
                         $title[$timestamp] = '注意了' . $instid . ',大概率下跌,先稳一波,出点货';
                     }
+                } elseif ($ma5[$pre_timestamp] >= $ma10[$pre_timestamp]
+                          && $ma10[$timestamp] >= $ma5[$timestamp]) {
+                    $title[$timestamp] = '注意了' . $instid . ',大概率下跌,先稳一波,出点货';
+                } elseif ($ma5[$pre_timestamp] >= $ma10[$pre_timestamp]
+                          && $ma10[$timestamp] >= $ma5[$timestamp]) {
+                    $title[$timestamp] = '注意了' . $instid . ',大概率上升,先稳一波,出点货';
                 } else {
                     //五日平均线走缓
                     if ($ma5[$timestamp] <= $ma5[$pre_timestamp] + $minDifference &&
                         $ma5[$timestamp] >= $ma5[$pre_timestamp] - $minDifference) {
                         //十日ma在五日ma上方
                         if ($ma10[$timestamp] >= $ma5[$timestamp]) {
-                            $title[$timestamp] = '市场波动' . $instid . ',可以考虑少部分加仓';
+                            $title[$timestamp] = '市场波动' . $instid . ',考虑分批加仓';
                         } else {
-                            $title[$timestamp] = '市场波动' . $instid . ',可以考虑少部分减仓';
+                            $title[$timestamp] = '市场波动' . $instid . ',考虑分批减仓';
+                        }
+                    } else {
+                        //五日平均线走陡峭
+                        if ($ma5[$timestamp] - $ma5[$pre_timestamp] >= $minDifference * 10) {
+                            $title[$timestamp] = '市场波动' . $instid . ',考虑分批加仓';
                         }
                     }
                 }
@@ -333,33 +380,8 @@ function main_handler($event, $context)
 
 //    var_dump($event);
 //    var_dump($context);
-    $instids = [
-        'UNI-USDT',
-        'BTC-USDT',
-        'ETC-USDT',
-        'BCH-USDT',
-        'FIL-USDT',
-        'LINK-USDT',
-        'DOGE-USDT',
-        'ETH-USDT',
-        'EOS-USDT',
-        'THETA-USDT',
-        'LTC-USDT',
-        'DOT-USDT',
-        'ADA-USDT',
-        'EGLD-USDT',
-        'TRX-USDT',
-        'XLM-USDT',
-        'XRP-USDT',
-        'OKB-USDT',
-        'GRT-USDT',
-        'IOTA-USDT',
-        'BSV-USDT',
-        //        'BNB-USDT',
-        //        'O3-USDT',
-        //'CSPR-USDT',
-    ];
-    $bars = ['1W'];
+    $instids = BI;
+    $bars = CYCLE;
     $time = time();
     $GLOBALS['mail_content'] = date("Y-m-d", $time) . '<br>';
     foreach ($instids as $instid) {
@@ -368,13 +390,17 @@ function main_handler($event, $context)
             usleep(100000);
         }
     }
-    @send_notice("区块链革命", $GLOBALS['mail_content']);
-    $mailAdds = [
-        "898601566@qq.com",
-        //        "1607262438@qq.com",
-    ];
-    foreach ($mailAdds as $value) {
-        @curlGet("https://api.qzone.work/api/send.mail?user=85753328@qq.com&pass=arxyzvxhgqfybidg&to=$value&title=区块链革命&content={$GLOBALS['mail_content']}&name=Sin");
+    if (WEIXIN) {
+        @send_notice("区块链革命", $GLOBALS['mail_content']);
+    }
+    if (EMAIL) {
+        $mailAdds = [
+            "898601566@qq.com",
+            //        "1607262438@qq.com",
+        ];
+        foreach ($mailAdds as $value) {
+            @curlGet("https://api.qzone.work/api/send.mail?user=85753328@qq.com&pass=arxyzvxhgqfybidg&to=$value&title=区块链革命&content={$GLOBALS['mail_content']}&name=Sin");
+        }
     }
     return responce($event, $context, $GLOBALS['mail_content']);
 }
