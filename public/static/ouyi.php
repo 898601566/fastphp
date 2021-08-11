@@ -2,10 +2,11 @@
 error_reporting(E_ALL);
 ini_set('display_errors', 'ON');
 define("DATA_URL", "https://www.ouyi.cc/priapi/v5/market/candles");
-define("LIMIT", "80");
+define("LIMIT", "100");
 define("SIZE", "200");
 define("HISTORY", FALSE);
-define("WEIXIN", FALSE);
+define("WEIXIN", TRUE);
+define("DINGDING", TRUE);
 define("EMAIL", TRUE);
 define("CYCLE", ['1W']);
 define("TIME", time());
@@ -143,7 +144,7 @@ function curlPost($url, array $params = [], $header = [])
     curl_setopt($ch, CURLOPT_POSTFIELDS, $data_string);
 //    设置 HTTP 头字段的数组
     if (empty($header['Content-Type'])) {
-        $header['Content-Type'] = 'Content-Type:application/json';
+        $header['Content-Type'] = 'application/json';
     }
     foreach ($header as $key => $value) {
         $header[$key] = "$key:$value";
@@ -271,30 +272,36 @@ function checkDateOpportunity($timestamp, $bar, $instid)
             }
         }
         $title = analysis($search_res['data'], $instid);
+
         foreach ($title as $time => $value) {
             if (HISTORY) {
-                $GLOBALS['mail_content'] .= date("Y-m-d", $time) . " " . $value . "<br>";
+                $GLOBALS['html_content'] .= date("Y-m-d", $time) . " " . $value . "<br>";
             } else {
                 if ($timestamp_week == $time) {
+                    $GLOBALS['html_content'] .= '<tr>';
                     $hight_percentage =
                         round($GLOBALS['now_price'][$time][$instid] /
                               $GLOBALS['hight_price'][$instid] * 100, 2);
                     $now_price = $GLOBALS['now_price'][$time][$instid];
                     $recommend_price = $GLOBALS['recommend_price'][$time][$instid];
                     $recommend_percentage =
-                        round($recommend_price /
-                              $now_price * 100, 2);
-                    $suggest = $now_price <= $recommend_price?"买它":'';
-                    $buyPoint = ($recommend_percentage+$hight_percentage)/2;
-                    $GLOBALS['mail_content'] .= "$suggest,"
+                        round($now_price /
+                              $recommend_price * 100, 2);
+                    $suggest = $now_price <= $recommend_price ? "买它," : '';
+                    $buyPoint = round(($recommend_percentage * 2 + $hight_percentage) / 3, 2);
+                    $GLOBALS['html_content'] .= "<td>{$GLOBALS['bi_suggest'][$time][$instid]}</td>"
+                                                . "<td>{$now_price}</td>"
+                                                . "<td>{$recommend_price}</td>"
+                                                . "<td>{$buyPoint}%</td>";
+                    $GLOBALS['text_content'] .= "- {$suggest}"
                                                 . "{$GLOBALS['bi_suggest'][$time][$instid]}"
                                                 . ",最高价格:{$GLOBALS['hight_price'][$instid]}"
-                                                  . ",现在价格:{$now_price}"
-                                                  . ",建议价格:{$recommend_price}"
-                                                  . ",现在价格/最高价格:{$hight_percentage}%"
-                                                  . ",建议价格/现在价格:{$recommend_percentage}%"
-                                                  . ",买点:{$buyPoint}%"
-                                                  . "<br>";
+                                                . ",现在价格:{$now_price}"
+                                                . ",建议价格:{$recommend_price}"
+                                                . ",现在价格/最高价格:{$hight_percentage}%"
+                                                . ",现在价格/建议价格:{$recommend_percentage}%"
+                                                . ",买点:{$buyPoint}%\n";
+                    $GLOBALS['html_content'] .= '</tr>';
                 }
             }
         }
@@ -481,36 +488,67 @@ function analysis($marketData, $instid)
  */
 function main_handler($event, $context)
 {
-
 //    var_dump($event);
 //    var_dump($context);
     $instids = BI;
     $bars = CYCLE;
-    $GLOBALS['mail_content'] = date("Y-m-d", TIME) . '<br>';
+    $GLOBALS['html_content'] = date("Y-m-d H:i:s", TIME) . '<br>';
+    $GLOBALS['text_content'] = "# ".date("Y-m-d H:i:s", TIME) . "币种购买建议\n";
     $GLOBALS['bi_suggest'] = [];
     $GLOBALS['hight_price'] = [];
     $GLOBALS['now_price'] = [];
     $GLOBALS['recommend_price'] = [];
     $GLOBALS['percentage'] = [];
+    $GLOBALS['html_content'] .= '<table>';
+    $GLOBALS['html_content'] .= '<tr>';
+    $GLOBALS['html_content'] .= '<th>币种购买建议</th>';
+    $GLOBALS['html_content'] .= '<th>现在价格</th>';
+    $GLOBALS['html_content'] .= '<th>建议价格</th>';
+    $GLOBALS['html_content'] .= '<th>买点(越小越值得买)</th>';
+    $GLOBALS['html_content'] .= '</tr>';
     foreach ($instids as $instid) {
         foreach ($bars as $bar) {
             checkDateOpportunity(TIME . '000', $bar, $instid);
             usleep(100000);
         }
     }
+    $GLOBALS['html_content'] .= '</table>';
     if (WEIXIN) {
-        @send_notice("区块链革命", $GLOBALS['mail_content']);
+        @send_notice("区块链革命", $GLOBALS['html_content']);
     }
-    if (EMAIL) {
-        $mailAdds = [
-            "898601566@qq.com",
-            //        "1607262438@qq.com",
+    if (DINGDING) {
+        $data = [
+            "markdown" => [
+                "title" => "# ".date("Y-m-d H:i:s", TIME) . '币种购买建议',
+                "text" => $GLOBALS['text_content'],
+            ],
+            "msgtype" => "markdown",
         ];
-        foreach ($mailAdds as $value) {
-            @curlGet("https://api.qzone.work/api/send.mail?user=85753328@qq.com&pass=arxyzvxhgqfybidg&to=$value&title=区块链革命&content={$GLOBALS['mail_content']}&name=Sin");
-        }
+
+        $res =curlPost("https://oapi.dingtalk.com/robot/send?access_token=f88ab14f61965bd68ec3aa904b5f13953e8d5668c587d623d07a0f19479f98e8"
+            , $data);
+        var_dump($res);
     }
-    return responce($event, $context, $GLOBALS['mail_content']);
+//    if (EMAIL) {
+//        $mailAdds = [
+//            "898601566@qq.com",
+////            "85753328@qq.com",
+//        ];
+//        foreach ($mailAdds as $value) {
+//            $data = [
+//                'user' => '85753328@qq.com',
+//                'pass' => 'arxyzvxhgqfybidg',
+//                'to' => $value,
+//                'title' => '恭喜发财',
+//                'content' => $GLOBALS['text_content'],
+//                'name' => 'Sin',
+//            ];
+//            $res =curlPost("https://api.qzone.work/api/send.mail", $data);
+//            var_dump($res);
+//        }
+//
+//    }
+    return responce($event, $context, $GLOBALS['html_content']);
 }
 
 //0 */10 8-23 * * * *
