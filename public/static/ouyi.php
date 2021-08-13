@@ -1,9 +1,17 @@
 <?php
 error_reporting(E_ALL);
 ini_set('display_errors', 'ON');
+ini_set('date.timezone', 'Asia/Shanghai');
+//是否分片
+define("COMPRESS", FALSE);
+//是否运行MAIN函数
+define("MAIN", TRUE);
 define("DATA_URL", "https://www.ouyi.cc/priapi/v5/market/candles");
-define("LIMIT", "100");
+//查询条数
+define("LIMIT", "64");
+//精度
 define("SIZE", "200");
+//查询历史
 define("HISTORY", FALSE);
 define("WEIXIN", TRUE);
 define("DINGDING", TRUE);
@@ -11,45 +19,48 @@ define("EMAIL", TRUE);
 define("CYCLE", ['1W']);
 define("TIME", time());
 define("BI", [
-    '1INCH-USDT',
-    'ADA-USDT',
-    'ALGO-USDT',
-    'ATOM-USDT',
-    'BCH-USDT',
-    'BSV-USDT',
-    'BTC-USDT',
-    'BTT-USDT',
-    'CRV-USDT',
-    'DASH-USDT',
-    'DOGE-USDT',
-    'DOT-USDT',
-    'EOS-USDT',
-    'EGLD-USDT',//币安
-    'ETC-USDT',
-    'ETH-USDT',
-    'FIL-USDT',//币安
-    'GRT-USDT',
-    'IOST-USDT',
-    'IOTA-USDT',
-    'KNC-USDT',
-    'KSM-USDT',
-    'LINK-USDT',
-    'LTC-USDT',
-    'ONT-USDT',
-    'OKB-USDT',
-    'QTUM-USDT',
-    'SUSHI-USDT',
-    'THETA-USDT',
-    'TRX-USDT',
-    'UNI-USDT',
-    'XLM-USDT',
-    'XMR-USDT',
-    'XRP-USDT',
-    'XTZ-USDT',
-    'YFII-USDT',
-    'YFI-USDT',
-    'CSPR-USDT',//欧逼
-
+    '1INCH-USDT' => 'Ouyi',
+    'ADA-USDT' => 'Common',
+    'ALGO-USDT' => 'Ouyi',
+    'ATOM-USDT' => 'Ouyi',
+    'BCH-USDT' => 'Common',
+    'BSV-USDT' => 'Ouyi',
+    'BTC-USDT' => 'Common',
+    'BTT-USDT' => 'Ouyi',
+    'CRV-USDT' => 'Ouyi',
+    'DASH-USDT' => 'Ouyi',
+    'DOGE-USDT' => 'Common',
+    'DOT-USDT' => 'Common',
+    'EOS-USDT' => 'Common',
+    'EGLD-USDT' => 'Binance',
+    'ETC-USDT' => 'Common',
+    'ETH-USDT' => 'Common',
+    'FIL-USDT' => 'Binance',
+    'GRT-USDT' => 'Ouyi',
+    'IOST-USDT' => 'Ouyi',
+    'IOTA-USDT' => 'Ouyi',
+    'KNC-USDT' => 'Ouyi',
+    'KSM-USDT' => 'Ouyi',
+    'LINK-USDT' => 'Common',
+    'LTC-USDT' => 'Common',
+    'ONT-USDT' => 'Ouyi',
+    'OKB-USDT' => 'Ouyi',
+    'QTUM-USDT' => 'Ouyi',
+    'SUSHI-USDT' => 'Ouyi',
+    'THETA-USDT' => 'Common',
+    'TRX-USDT' => 'Ouyi',
+    'UNI-USDT' => 'Common',
+    'XLM-USDT' => 'Common',
+    'XMR-USDT' => 'Ouyi',
+    'XRP-USDT' => 'Common',
+    'XTZ-USDT' => 'Ouyi',
+    'YFII-USDT' => 'Ouyi',
+    'YFI-USDT' => 'Ouyi',
+    'CSPR-USDT' => 'Ouyi-无合约',
+    'AXS-USDT' => 'Common-无合约',
+    'DENT-USDT' => 'Common-无合约',
+    //        'ONE-USDT',
+    //        'DODO-USDT',
     //        'BNB-USDT',
     //        'O3-USDT',
 ]);
@@ -202,7 +213,7 @@ function get_data($data)
  *
  * @return mixed|void
  */
-function send_notice($title, $content)
+function sendWeixin($title, $content)
 {
     $send_url =
         "http://pushplus.hxtrip.com/send";
@@ -271,37 +282,48 @@ function checkDateOpportunity($timestamp, $bar, $instid)
                 unset($search_res['data'][$key]);
             }
         }
-        $title = analysis($search_res['data'], $instid);
-
+        $title = analysisMarket($search_res['data'], $instid);
         foreach ($title as $time => $value) {
             if (HISTORY) {
-                $GLOBALS['html_content'] .= date("Y-m-d", $time) . " " . $value . "<br>";
+                $GLOBALS['text_content'] .= date("Y-m-d", $time / 1000) . " " . $GLOBALS['bi_suggest'][$time][$instid] .
+                                            "<br>";
+                $GLOBALS['html_content'] .= date("Y-m-d", $time / 1000) . " " . $GLOBALS['bi_suggest'][$time][$instid] .
+                                            "<br>";
             } else {
                 if ($timestamp_week == $time) {
                     $GLOBALS['html_content'] .= '<tr>';
-                    $hight_percentage =
+                    $highest_percentage =
                         round($GLOBALS['now_price'][$time][$instid] /
-                              $GLOBALS['hight_price'][$instid] * 100, 2);
+                              $GLOBALS['highest_price'][$instid] * 100, 2);
                     $now_price = $GLOBALS['now_price'][$time][$instid];
-                    $recommend_price = $GLOBALS['recommend_price'][$time][$instid];
+
+                    $bi_suggest = $GLOBALS['bi_suggest'][$time][$instid];
+                    if (mb_strpos($bi_suggest, '建')) {
+                        $recommend_price = $GLOBALS['recommend_buy_price'][$time][$instid];
+                        $suggest = $now_price <= $recommend_price ? "买它," : '';
+
+                    } else {
+                        $recommend_price = $GLOBALS['recommend_sell_price'][$time][$instid];
+                        $suggest = $now_price >= $recommend_price ? "卖它," : '';
+                    }
                     $recommend_percentage =
                         round($now_price /
                               $recommend_price * 100, 2);
-                    $suggest = $now_price <= $recommend_price ? "买它," : '';
-                    $buyPoint = round(($recommend_percentage * 2 + $hight_percentage) / 3, 2);
-                    $GLOBALS['html_content'] .= "<td>{$GLOBALS['bi_suggest'][$time][$instid]}</td>"
+                    $buyPoint = round(($recommend_percentage + $highest_percentage) / 2, 2);
+                    $GLOBALS['html_content'] .= "<td>$suggest{$bi_suggest}</td>"
                                                 . "<td>{$now_price}</td>"
                                                 . "<td>{$recommend_price}</td>"
                                                 . "<td>{$buyPoint}%</td>";
                     $GLOBALS['text_content'] .= "- {$suggest}"
-                                                . "{$GLOBALS['bi_suggest'][$time][$instid]}"
-                                                . ",最高价格:{$GLOBALS['hight_price'][$instid]}"
+                                                . "{$bi_suggest}"
+                                                . ",最高价格:{$GLOBALS['highest_price'][$instid]}"
                                                 . ",现在价格:{$now_price}"
                                                 . ",建议价格:{$recommend_price}"
-                                                . ",现在价格/最高价格:{$hight_percentage}%"
+                                                . ",现在价格/最高价格:{$highest_percentage}%"
                                                 . ",现在价格/建议价格:{$recommend_percentage}%"
                                                 . ",买点:{$buyPoint}%\n";
                     $GLOBALS['html_content'] .= '</tr>';
+                    $GLOBALS['is_notice'] = true;
                 }
             }
         }
@@ -315,7 +337,7 @@ function checkDateOpportunity($timestamp, $bar, $instid)
  *
  * @return bool|void
  */
-function analysis($marketData, $instid)
+function analysisMarket($marketData, $instid)
 {
     $ma5_value = [];
     $ma10_value = [];
@@ -340,11 +362,12 @@ function analysis($marketData, $instid)
                 }
             }
             //写入价格数据
-            $GLOBALS['hight_price'][$instid] = $GLOBALS['hight_price'][$instid] ?? 0;
-            $GLOBALS['hight_price'][$instid] =
-                $value[2] >= $GLOBALS['hight_price'][$instid] ? $value[2] : $GLOBALS['hight_price'][$instid];
+            $GLOBALS['highest_price'][$instid] = $GLOBALS['highest_price'][$instid] ?? 0;
+            $GLOBALS['highest_price'][$instid] =
+                $value[2] >= $GLOBALS['highest_price'][$instid] ? $value[2] : $GLOBALS['highest_price'][$instid];
             $GLOBALS['now_price'][$value[0]][$instid] = $value[4];
-            $GLOBALS['recommend_price'][$value[0]][$instid] = $value[3] * 1.05;
+            $GLOBALS['recommend_buy_price'][$value[0]][$instid] = $value[3] * 1.05;
+            $GLOBALS['recommend_sell_price'][$value[0]][$instid] = $value[2] / 1.05;
         }
         //清理无效数据
         foreach ($ma10_value as $timestamp => $item) {
@@ -384,59 +407,59 @@ function analysis($marketData, $instid)
 
                 if ($ma5[$timestamp] > $ma5[$pre_timestamp] + $minDifference * 10) {
                     //五日平均线快速拉升
-                    $score += $ma5Flag ? 0 : 0.15;
+                    $score += $ma5Flag ? 0 : 0.25;
                     $ma5Flag = TRUE;
                 } elseif ($ma5[$timestamp] + $minDifference * 10 < $ma5[$pre_timestamp]) {
                     //五日平均线快速下跌
-                    $score -= $ma5Flag ? 0 : 0.15;
+                    $score -= $ma5Flag ? 0 : 0.25;
                     $ma5Flag = TRUE;
                 } else {
 
                 }
                 if ($ma5[$timestamp] > $ma5[$pre_timestamp]) {
                     //五日平均线上升趋势
-                    $score += $ma5Flag ? 0 : 0.1;
+                    $score += $ma5Flag ? 0 : 0.25;
                     $ma5Flag = TRUE;
                 } elseif ($ma5[$timestamp] < $ma5[$pre_timestamp]) {
                     //五日平均线下降趋势
-                    $score -= $ma5Flag ? 0 : 0.1;
+                    $score -= $ma5Flag ? 0 : 0.25;
                     $ma5Flag = TRUE;
                 }
 
                 if ($ma5[$pre_timestamp] < $ma10[$pre_timestamp]
                     && $ma10[$timestamp] < $ma5[$timestamp]) {
                     //五日平均线上穿十日平均线黄金交叉
-                    $score += $goldenCrossFlag ? 0 : 0.7;
+                    $score += $goldenCrossFlag ? 0 : 1;
                     $goldenCrossFlag = TRUE;
                 }
 
                 if ($ma5[$pre_timestamp] > $ma10[$pre_timestamp]
                     && $ma10[$timestamp] > $ma5[$timestamp]) {
                     //五日平均线下穿十日平均线黄金交叉
-                    $score -= $goldenCrossFlag ? 0 : 0.7;
+                    $score -= $goldenCrossFlag ? 0 : 1;
                     $goldenCrossFlag = TRUE;
                 }
                 if ($ma5[$timestamp] < $ma10[$timestamp]
                     && $ma5[$timestamp] > $ma10[$timestamp] - $minDifference) {
                     //五日平均线接近上穿十日平均线黄金交叉
-                    $score += $goldenCrossFlag ? 0 : 0.5;
+                    $score += $goldenCrossFlag ? 0 : 0.8;
                     $goldenCrossFlag = TRUE;
                 }
 
                 if ($ma5[$timestamp] > $ma10[$timestamp]
                     && $ma5[$timestamp] < $ma10[$timestamp] + $minDifference) {
                     //五日平均线接近下穿十日平均线黄金交叉
-                    $score -= $goldenCrossFlag ? 0 : 0.5;
+                    $score -= $goldenCrossFlag ? 0 : 0.8;
                     $goldenCrossFlag = TRUE;
                 }
 
                 if ($ma10[$timestamp] > $ma10[$pre_timestamp] + $minDifference * 10) {
                     //十日平均线快速拉升
-                    $score += $ma10Flag ? 0 : 0.15;
+                    $score += $ma10Flag ? 0 : 0.25;
                     $ma10Flag = TRUE;
                 } elseif ($ma10[$timestamp] + $minDifference * 10 < $ma10[$pre_timestamp]) {
                     //十日平均线快速下跌
-                    $score -= $ma10Flag ? 0 : 0.15;
+                    $score -= $ma10Flag ? 0 : 0.25;
                     $ma10Flag = TRUE;
                 } else {
                     //十日平均线平缓
@@ -445,25 +468,26 @@ function analysis($marketData, $instid)
                 }
                 if ($ma10[$timestamp] > $ma10[$pre_timestamp]) {
                     //十日平均线上升趋势
-                    $score += $ma10Flag ? 0 : 0.1;
+                    $score += $ma10Flag ? 0 : 0.25;
                     $ma10Flag = TRUE;
                 } elseif ($ma10[$timestamp] < $ma10[$pre_timestamp]) {
                     //十日平均线下降趋势
-                    $score -= $ma10Flag ? 0 : 0.1;
+                    $score -= $ma10Flag ? 0 : 0.25;
                     $ma10Flag = TRUE;
                 }
 
                 $score *= 100;
+                $platform = BI[$instid];
                 switch (TRUE) {
                     case $score == 0:
                         break;
-                    case $score > 50:
-                        $score = $score > 80 ? 80 : $score;
-                        $title[$timestamp] = $instid . "," . abs($score) . "%概率拉升,考虑建仓了";
+                    case $score >= 50:
+                        $score = $score >= 100 ? 90 : $score;
+                        $title[$timestamp] = "$instid($platform)," . abs($score) . "%概率拉升,该考虑建仓了";
                         break;
-                    case $score < -50:
-                        $score = $score < -80 ? -80 : $score;
-                        $title[$timestamp] = $instid . "," . abs($score) . "%概率下跌,考虑减仓了";
+                    case $score <= -50:
+                        $score = $score <= -100 ? -90 : $score;
+                        $title[$timestamp] = "$instid($platform)," . abs($score) . "%概率下跌,该考虑减仓了";
 
                         break;
                 }
@@ -479,6 +503,75 @@ function analysis($marketData, $instid)
 }
 
 /**
+ * 写入合约阶梯
+ */
+function writeContractLadder()
+{
+    file_put_contents("contract.md", "|BI|最高|中间买点|1|1|1|2|2|2|4|4|4|8|8|8|16|16|16|\n");
+    $s = fopen("contract.md", "a");
+    fwrite($s, "|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|\n");
+    foreach ($GLOBALS['highest_price'] as $key => $value) {
+        $value = round($value, 5);
+        $platform = BI[$key];
+        $lineStr = "|{$key}({$platform})|{$value}";
+        $value *= 0.5;
+        $lineStr .= "|" . round($value, 5);
+        for ($i = 0; $i < 4; $i++) {
+            $lineStr .= "|" . round($value * 0.9, 5);
+            $lineStr .= "|" . round($value * 0.8, 5);
+            $lineStr .= "|" . round($value *= 0.7, 5);
+        }
+        $lineStr .= "|\n";
+        fwrite($s, $lineStr);
+    }
+    fclose($s);
+}
+
+function initMessage()
+{
+    $GLOBALS['is_notice'] = FALSE;
+    $GLOBALS['html_content'] = date("Y-m-d H:i:s", TIME) . '<br>';
+    $GLOBALS['text_content'] = HISTORY ? "" : "# " . date("Y-m-d H:i:s", TIME) . "币种购买建议\n";
+    $GLOBALS['bi_suggest'] = [];
+    $GLOBALS['highest_price'] = [];
+    $GLOBALS['now_price'] = [];
+    $GLOBALS['recommend_buy_price'] = [];
+    $GLOBALS['recommend_sell_price'] = [];
+    $GLOBALS['percentage'] = [];
+    $GLOBALS['html_content'] .= HISTORY ? "" : '<table>';
+    $GLOBALS['html_content'] .= HISTORY ? "" : '<tr>';
+    $GLOBALS['html_content'] .= HISTORY ? "" : '<th>币种购买建议</th>';
+    $GLOBALS['html_content'] .= HISTORY ? "" : '<th>现在价格</th>';
+    $GLOBALS['html_content'] .= HISTORY ? "" : '<th>建议价格</th>';
+    $GLOBALS['html_content'] .= HISTORY ? "" : '<th>买点(越小越值得买)</th>';
+    $GLOBALS['html_content'] .= HISTORY ? "" : '</tr>';
+}
+
+function pushMessage()
+{
+    if (!empty(MAIN)) {
+        writeContractLadder();
+    }
+    $GLOBALS['html_content'] .= '</table>';
+    if (WEIXIN) {
+        @sendWeixin("恭喜发财", $GLOBALS['html_content']);
+    }
+    if (DINGDING) {
+        $data = [
+            "markdown" => [
+                "title" => "# " . date("Y-m-d H:i:s", TIME) . '币种购买建议',
+                "text" => $GLOBALS['text_content'],
+            ],
+            "msgtype" => "markdown",
+        ];
+
+        $res =
+            curlPost("https://oapi.dingtalk.com/robot/send?access_token=f88ab14f61965bd68ec3aa904b5f13953e8d5668c587d623d07a0f19479f98e8"
+                , $data);
+    }
+}
+
+/**
  * 主体
  *
  * @param $event
@@ -488,69 +581,27 @@ function analysis($marketData, $instid)
  */
 function main_handler($event, $context)
 {
-//    var_dump($event);
-//    var_dump($context);
-    $instids = BI;
     $bars = CYCLE;
-    $GLOBALS['html_content'] = date("Y-m-d H:i:s", TIME) . '<br>';
-    $GLOBALS['text_content'] = "# ".date("Y-m-d H:i:s", TIME) . "币种购买建议\n";
-    $GLOBALS['bi_suggest'] = [];
-    $GLOBALS['hight_price'] = [];
-    $GLOBALS['now_price'] = [];
-    $GLOBALS['recommend_price'] = [];
-    $GLOBALS['percentage'] = [];
-    $GLOBALS['html_content'] .= '<table>';
-    $GLOBALS['html_content'] .= '<tr>';
-    $GLOBALS['html_content'] .= '<th>币种购买建议</th>';
-    $GLOBALS['html_content'] .= '<th>现在价格</th>';
-    $GLOBALS['html_content'] .= '<th>建议价格</th>';
-    $GLOBALS['html_content'] .= '<th>买点(越小越值得买)</th>';
-    $GLOBALS['html_content'] .= '</tr>';
-    foreach ($instids as $instid) {
+    $instids = BI;
+    if (!empty(COMPRESS)) {
+        $instids = array_chunk(BI, 5, TRUE);
+        $instids = $instids[floor(date("i", TIME) / 10)];
+    }
+    initMessage();
+    foreach ($instids as $instid => $platform) {
         foreach ($bars as $bar) {
             checkDateOpportunity(TIME . '000', $bar, $instid);
-            usleep(100000);
+            COMPRESS ?? usleep(10000);
         }
     }
-    $GLOBALS['html_content'] .= '</table>';
-    if (WEIXIN) {
-        @send_notice("区块链革命", $GLOBALS['html_content']);
+    if (!empty($GLOBALS['is_notice'])) {
+        pushMessage();
     }
-    if (DINGDING) {
-        $data = [
-            "markdown" => [
-                "title" => "# ".date("Y-m-d H:i:s", TIME) . '币种购买建议',
-                "text" => $GLOBALS['text_content'],
-            ],
-            "msgtype" => "markdown",
-        ];
-
-        $res =curlPost("https://oapi.dingtalk.com/robot/send?access_token=f88ab14f61965bd68ec3aa904b5f13953e8d5668c587d623d07a0f19479f98e8"
-            , $data);
-        var_dump($res);
-    }
-//    if (EMAIL) {
-//        $mailAdds = [
-//            "898601566@qq.com",
-////            "85753328@qq.com",
-//        ];
-//        foreach ($mailAdds as $value) {
-//            $data = [
-//                'user' => '85753328@qq.com',
-//                'pass' => 'arxyzvxhgqfybidg',
-//                'to' => $value,
-//                'title' => '恭喜发财',
-//                'content' => $GLOBALS['text_content'],
-//                'name' => 'Sin',
-//            ];
-//            $res =curlPost("https://api.qzone.work/api/send.mail", $data);
-//            var_dump($res);
-//        }
-//
-//    }
     return responce($event, $context, $GLOBALS['html_content']);
 }
 
+if (!empty(MAIN)) {
 //0 */10 8-23 * * * *
-main_handler(1, 1);
+    main_handler(1, 1);
+}
 ?>

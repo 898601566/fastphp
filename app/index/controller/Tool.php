@@ -10,6 +10,7 @@ use common\template\Doclever;
 use fastphp\base\Config;
 use fastphp\base\Controller;
 use fastphp\base\Request;
+use GuzzleHttp\Client;
 use Helper\StringHelper;
 use PhpAmqpLib\Connection\AMQPStreamConnection;
 use PhpAmqpLib\Message\AMQPMessage;
@@ -656,7 +657,7 @@ EOF;
      */
     public function leaky()
     {
-        $leaky = new Leaky(50,1);
+        $leaky = new Leaky(50, 1);
         $leaky->run();
         sdump(1);
 //        $this->sendHtml($html);
@@ -804,6 +805,7 @@ EOF;
     /**
      * 滑动窗口限流
      * 随着时间的流动 , 进行动态的删减区间内的数据 , 限制时获取区间内的数据
+     *
      * @param array $rules
      * @param string $title
      *
@@ -843,6 +845,145 @@ EOF;
             }
         }
         return TRUE;
+    }
+
+    function writeContractLadder($str)
+    {
+        $s = fopen("trade.md", "a");
+        fwrite($s, $str);
+        fclose($s);
+    }
+
+    public function bianceTrade()
+    {
+        $biMap = [
+            '1INCH-USDT' => 'Ouyi',
+            'ADA-USDT' => 'Common',
+            'ALGO-USDT' => 'Ouyi',
+            'ATOM-USDT' => 'Ouyi',
+            'BCH-USDT' => 'Common',
+            'BNB-USDT' => 'Binance',
+            'BTC-USDT' => 'Common',
+            'CAKE-USDT' => 'Binance',
+            'DASH-USDT' => 'Ouyi',
+            'DENT-USDT' => 'Binance',
+            'DODO-USDT' => 'Binance',
+            'DOGE-USDT' => 'Common',
+            'DOT-USDT' => 'Common',
+            'EGLD-USDT' => 'Binance',
+            'EOS-USDT' => 'Common',
+            'ETC-USDT' => 'Common',
+            'ETH-USDT' => 'Common',
+            'FIL-USDT' => 'Binance',
+            'LINK-USDT' => 'Common',
+            'LTC-USDT' => 'Common',
+            'MANA-USDT' => 'Binance',
+            'ONE-USDT' => 'Binance',
+            'THETA-USDT' => 'Common',
+            'TRX-USDT' => 'Binance',
+            'UNI-USDT' => 'Common',
+            'XLM-USDT' => 'Common',
+            'XRP-USDT' => 'Common',
+        ];
+//        echo "<pre>";
+//        ksort($biMap);
+//        var_export($biMap);
+//        exit;
+        foreach ($biMap as $key => $value) {
+            $res = $this->bianceWaiteSell(str_replace("-", "", $key));
+            if (!empty($res)) {
+                $this->writeContractLadder($res);
+                echo $res;
+                usleep(10000);
+            }
+        }
+
+    }
+
+    public function bianceWaiteSell($instid = 'BNBUSDT')
+    {
+        $timestamp = time() . "000";
+        $dateStr = "timestamp={$timestamp}&recvWindow=60000&symbol={$instid}";
+        $sign = hash_hmac("sha256", $dateStr,
+            "wtYEEGbTRwO2w1BnNklcG8hL6fEue3TXKSFnzDjKIJsOc9klGLcbw8TTYdRmExXH");
+        $url = 'https://api.binance.com/api/v3/myTrades?' . $dateStr . "&signature={$sign}";
+        $client = new Client([
+            // Base URI is used with relative requests
+            'base_uri' => $url,
+            // You can set any number of default request options.
+            'timeout' => 2.0,
+            'headers' => ["X-MBX-APIKEY" => "bQFVXRGsAOg8C3i6vZUSa9cMtsfvNBuAnzUbYt9awl1C4h8HWXqaLrpG7C2G31UP"],
+        ]);
+        @$httpRes = $client->get('',
+            [
+                'proxy' => [
+                    'http' => '127.0.0.1:7890', // Use this proxy with "http"
+                    'https' => '127.0.0.1:7890', // Use this proxy with "https",
+                ],
+                'verify' => FALSE,
+            ]);
+        if ($httpRes->getStatusCode() != 200) {
+            var_dump($httpRes->getBody());
+            return FALSE;
+        }
+        $res = json_decode($httpRes->getBody(), 1);
+        array_multisort(array_column($res, "price"), SORT_ASC, $res);
+        $buyArr = [];
+        $sellArr = [];
+        foreach ($res as $key => $value) {
+            if (!empty($value["isBuyer"])) {
+                $buyArr[] = $value;
+            } else {
+                $sellArr[] = $value;
+            }
+        }
+        foreach ($sellArr as $key1 => &$sellValue) {
+            foreach ($buyArr as $key2 => &$buyValue) {
+                if ($sellValue['price'] > $buyValue['price'] && $sellValue['quoteQty'] >= 0) {
+                    if ($sellValue['quoteQty'] > $buyValue['quoteQty']) {
+                        $sellValue['quoteQty'] -= $buyValue['quoteQty'];
+                        $buyValue['quoteQty'] = 0;
+                        unset($buyArr[$key2]);
+                    } else {
+                        if ($sellValue['quoteQty'] < $buyValue['quoteQty']) {
+                            $buyValue['quoteQty'] -= $sellValue['quoteQty'];
+                            $sellValue['quoteQty'] = 0;
+                            unset($sellArr[$key1]);
+                            break;
+                        } else {
+                            $buyValue['quoteQty'] = $sellValue['quoteQty'] = 0;
+                            break;
+                        }
+                    }
+                } else {
+                    break;
+                }
+            }
+        }
+        $wait_sell = [];
+        foreach ($buyArr as $key => $value) {
+            $wait_sell[] = ['quoteQty' => ceil($value['quoteQty']), 'price' => $value['price'] * 1.11];
+        }
+        $temp = $wait_sell;
+        $pre_key = 0;
+        $pre_value = 0;
+        foreach ($wait_sell as $key => $wait_value) {
+            if ($pre_value) {
+                $wait_sell[$key]['quoteQty'] += $pre_value;
+                unset($wait_sell[$pre_key]);
+                $pre_value = 0;
+                $pre_key = 0;
+            }
+            if ($wait_sell[$key]['quoteQty'] <= 100) {
+                $pre_key = $key;
+                $pre_value += $wait_sell[$key]['quoteQty'];
+            }
+        }
+        $ret = "";
+        foreach ($wait_sell as $key => $value) {
+            $ret .= "{$value["price"]}({$value["quoteQty"]}),";
+        }
+        return "|$instid|$ret|\n";
     }
 
 }
