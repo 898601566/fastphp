@@ -285,8 +285,9 @@ function checkDateOpportunity($timestamp, $bar, $instid)
         $title = analysisMarket($search_res['data'], $instid);
         foreach ($title as $time => $value) {
             if (HISTORY) {
-                $GLOBALS['text_content'] .= date("Y-m-d", $time / 1000) . " " . $GLOBALS['bi_suggest'][$time][$instid] .
-                                            "<br>";
+                $GLOBALS['markdown_content'] .= date("Y-m-d", $time / 1000) . " " .
+                                                $GLOBALS['bi_suggest'][$time][$instid] .
+                                                "<br>";
                 $GLOBALS['html_content'] .= date("Y-m-d", $time / 1000) . " " . $GLOBALS['bi_suggest'][$time][$instid] .
                                             "<br>";
             } else {
@@ -314,16 +315,16 @@ function checkDateOpportunity($timestamp, $bar, $instid)
                                                 . "<td>{$now_price}</td>"
                                                 . "<td>{$recommend_price}</td>"
                                                 . "<td>{$buyPoint}%</td>";
-                    $GLOBALS['text_content'] .= "- {$suggest}"
-                                                . "{$bi_suggest}"
-                                                . ",最高价格:{$GLOBALS['highest_price'][$instid]}"
-                                                . ",现在价格:{$now_price}"
-                                                . ",建议价格:{$recommend_price}"
-                                                . ",现在价格/最高价格:{$highest_percentage}%"
-                                                . ",现在价格/建议价格:{$recommend_percentage}%"
-                                                . ",买点:{$buyPoint}%\n";
+                    $GLOBALS['markdown_content'] .= "- {$suggest}"
+                                                    . "{$bi_suggest}"
+                                                    . ",最高价格:{$GLOBALS['highest_price'][$instid]}"
+                                                    . ",现在价格:{$now_price}"
+                                                    . ",建议价格:{$recommend_price}"
+                                                    . ",现在价格/最高价格:{$highest_percentage}%"
+                                                    . ",现在价格/建议价格:{$recommend_percentage}%"
+                                                    . ",买点:{$buyPoint}%\n";
                     $GLOBALS['html_content'] .= '</tr>';
-                    $GLOBALS['is_notice'] = true;
+                    $GLOBALS['is_notice'] = TRUE;
                 }
             }
         }
@@ -507,8 +508,8 @@ function analysisMarket($marketData, $instid)
  */
 function writeContractLadder()
 {
-    file_put_contents("contract.md", "|BI|最高|中间买点|1|1|1|2|2|2|4|4|4|8|8|8|16|16|16|\n");
     $s = fopen("contract.md", "a");
+    fwrite($s, "|BI|最高|中间买点|1|1|1|2|2|2|4|4|4|8|8|8|16|16|16|\n");
     fwrite($s, "|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|\n");
     foreach ($GLOBALS['highest_price'] as $key => $value) {
         $value = round($value, 5);
@@ -527,11 +528,23 @@ function writeContractLadder()
     fclose($s);
 }
 
+/**
+ * 写入文件
+ */
+function writeFileSuggest()
+{
+    $s = fopen("suggest.md", "a");
+    fwrite($s, $GLOBALS['markdown_content']);
+    fwrite($s, "\n");
+    fclose($s);
+}
+
+
 function initMessage()
 {
     $GLOBALS['is_notice'] = FALSE;
     $GLOBALS['html_content'] = date("Y-m-d H:i:s", TIME) . '<br>';
-    $GLOBALS['text_content'] = HISTORY ? "" : "# " . date("Y-m-d H:i:s", TIME) . "币种购买建议\n";
+    $GLOBALS['markdown_content'] = HISTORY ? "" : "# " . date("Y-m-d H:i:s", TIME) . "币种购买建议\n";
     $GLOBALS['bi_suggest'] = [];
     $GLOBALS['highest_price'] = [];
     $GLOBALS['now_price'] = [];
@@ -549,9 +562,7 @@ function initMessage()
 
 function pushMessage()
 {
-    if (!empty(MAIN)) {
-        writeContractLadder();
-    }
+
     $GLOBALS['html_content'] .= '</table>';
     if (WEIXIN) {
         @sendWeixin("恭喜发财", $GLOBALS['html_content']);
@@ -560,7 +571,7 @@ function pushMessage()
         $data = [
             "markdown" => [
                 "title" => "# " . date("Y-m-d H:i:s", TIME) . '币种购买建议',
-                "text" => $GLOBALS['text_content'],
+                "text" => $GLOBALS['markdown_content'],
             ],
             "msgtype" => "markdown",
         ];
@@ -591,11 +602,15 @@ function main_handler($event, $context)
     foreach ($instids as $instid => $platform) {
         foreach ($bars as $bar) {
             checkDateOpportunity(TIME . '000', $bar, $instid);
-            COMPRESS ?? usleep(10000);
+//            COMPRESS ?? usleep(10000);
         }
     }
-    if (!empty($GLOBALS['is_notice'])) {
+    if (!empty($GLOBALS['IS_NOTICE'])) {
         pushMessage();
+    }
+    if (!empty(MAIN) && !empty($GLOBALS['IS_NOTICE'])) {
+        writeContractLadder();
+        writeFileSuggest();
     }
     return responce($event, $context, $GLOBALS['html_content']);
 }

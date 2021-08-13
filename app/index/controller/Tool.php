@@ -879,16 +879,13 @@ EOF;
             'LTC-USDT' => 'Common',
             'MANA-USDT' => 'Binance',
             'ONE-USDT' => 'Binance',
+            'SXP-USDT' => 'Common',
             'THETA-USDT' => 'Common',
             'TRX-USDT' => 'Binance',
             'UNI-USDT' => 'Common',
             'XLM-USDT' => 'Common',
             'XRP-USDT' => 'Common',
         ];
-//        echo "<pre>";
-//        ksort($biMap);
-//        var_export($biMap);
-//        exit;
         foreach ($biMap as $key => $value) {
             $res = $this->bianceWaiteSell(str_replace("-", "", $key));
             if (!empty($res)) {
