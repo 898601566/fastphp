@@ -6,7 +6,7 @@ ini_set('date.timezone', 'Asia/Shanghai');
 define("COMPRESS", FALSE);
 //是否运行MAIN函数
 define("MAIN", TRUE);
-define("DATA_URL", "https://www.ouyi.cc/priapi/v5/market/candles");
+define("DATA_URL", "https://www.ouyi.run/priapi/v5/market/candles");
 //查询条数
 define("LIMIT", "64");
 //精度
@@ -56,9 +56,9 @@ define("BI", [
     'XTZ-USDT' => 'Ouyi',
     'YFII-USDT' => 'Ouyi',
     'YFI-USDT' => 'Ouyi',
-    'CSPR-USDT' => 'Ouyi-无合约',
-    'AXS-USDT' => 'Common-无合约',
-    'DENT-USDT' => 'Common-无合约',
+    //    'CSPR-USDT' => 'Ouyi-无合约',
+    //    'AXS-USDT' => 'Common-无合约',
+    //    'DENT-USDT' => 'Common-无合约',
     //        'ONE-USDT',
     //        'DODO-USDT',
     //        'BNB-USDT',
@@ -74,14 +74,10 @@ define("BI", [
  *
  * @return bool|mixed
  */
-function responce($event, $context, $msg)
+function responce($msg)
 {
-    if (is_numeric($event) && is_numeric($context)) {
-        return json(['code' => 0, 'msg' => $msg]);
-    } else {
-        return $msg;
-    }
-
+    echo "执行完毕\n";
+    return $msg;
 }
 
 /**
@@ -116,6 +112,7 @@ function curlGet($url, array $data = [], &$httpCode = 0)
     $data = is_array($data) ? http_build_query($data) : trim($data, '&');
     $url = rtrim($url, '&') . (strpos($url, '?') === FALSE ? '?' : '&') . $data;
     $ch = curl_init();
+    var_dump($url);
     curl_setopt($ch, CURLOPT_URL, $url);
     curl_setopt($ch, CURLOPT_RETURNTRANSFER, 1);
 
@@ -202,6 +199,9 @@ function get_data($data)
             var_dump($data);
             var_dump($search_res);
         }
+    } else {
+        var_dump($data);
+        echo "获取失败\n";
     }
 }
 
@@ -340,6 +340,7 @@ function checkDateOpportunity($timestamp, $bar, $instid)
  */
 function analysisMarket($marketData, $instid)
 {
+    echo "analysisMarket-$instid\n";
     $ma5_value = [];
     $ma10_value = [];
     $ma5 = [];
@@ -601,17 +602,19 @@ function main_handler($event, $context)
     initMessage();
     foreach ($instids as $instid => $platform) {
         foreach ($bars as $bar) {
+            echo "$instid-success\n";
             checkDateOpportunity(TIME . '000', $bar, $instid);
-//            COMPRESS ?? usleep(10000);
+            COMPRESS ?? usleep(10000);
         }
     }
-    if (!empty($GLOBALS['IS_NOTICE'])) {
+    if (!empty($GLOBALS['is_notice'])) {
         pushMessage();
     }
-    if (!empty(MAIN) && !empty($GLOBALS['IS_NOTICE'])) {
+    if (!empty(MAIN) && !empty($GLOBALS['is_notice'])) {
         writeContractLadder();
         writeFileSuggest();
     }
+//    sdump($GLOBALS['html_content']);
     return responce($event, $context, $GLOBALS['html_content']);
 }
 

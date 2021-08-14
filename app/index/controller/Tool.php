@@ -857,44 +857,48 @@ EOF;
     public function bianceTrade()
     {
         $biMap = [
-            '1INCH-USDT' => 'Ouyi',
-            'ADA-USDT' => 'Common',
-            'ALGO-USDT' => 'Ouyi',
-            'ATOM-USDT' => 'Ouyi',
-            'BCH-USDT' => 'Common',
-            'BNB-USDT' => 'Binance',
-            'BTC-USDT' => 'Common',
-            'CAKE-USDT' => 'Binance',
-            'DASH-USDT' => 'Ouyi',
-            'DENT-USDT' => 'Binance',
-            'DODO-USDT' => 'Binance',
-            'DOGE-USDT' => 'Common',
-            'DOT-USDT' => 'Common',
-            'EGLD-USDT' => 'Binance',
-            'EOS-USDT' => 'Common',
-            'ETC-USDT' => 'Common',
-            'ETH-USDT' => 'Common',
-            'FIL-USDT' => 'Binance',
-            'LINK-USDT' => 'Common',
-            'LTC-USDT' => 'Common',
-            'MANA-USDT' => 'Binance',
-            'ONE-USDT' => 'Binance',
-            'SXP-USDT' => 'Common',
-            'THETA-USDT' => 'Common',
-            'TRX-USDT' => 'Binance',
-            'UNI-USDT' => 'Common',
-            'XLM-USDT' => 'Common',
-            'XRP-USDT' => 'Common',
+//            '1INCH-USDT' => 'Ouyi',
+//            'ADA-USDT' => 'Common',
+//            'ALGO-USDT' => 'Ouyi',
+//            'ATOM-USDT' => 'Ouyi',
+'BCH-USDT' => 'Common',
+'BNB-USDT' => 'Binance',
+'BTC-USDT' => 'Common',
+'CAKE-USDT' => 'Binance',
+//            'DASH-USDT' => 'Ouyi',
+'DENT-USDT' => 'Binance',
+'DODO-USDT' => 'Binance',
+'DOGE-USDT' => 'Common',
+'DOT-USDT' => 'Common',
+'EGLD-USDT' => 'Binance',
+'EOS-USDT' => 'Common',
+'ETC-USDT' => 'Common',
+'ETH-USDT' => 'Common',
+'FIL-USDT' => 'Binance',
+'LINK-USDT' => 'Common',
+'LTC-USDT' => 'Common',
+'MATIC-USDT' => 'Binance',
+'MANA-USDT' => 'Binance',
+'ONE-USDT' => 'Binance',
+'SXP-USDT' => 'Common',
+'THETA-USDT' => 'Common',
+'TRX-USDT' => 'Binance',
+'UNI-USDT' => 'Common',
+'XLM-USDT' => 'Common',
+'XRP-USDT' => 'Common',
         ];
         foreach ($biMap as $key => $value) {
             $res = $this->bianceWaiteSell(str_replace("-", "", $key));
             if (!empty($res)) {
                 $this->writeContractLadder($res);
-                echo $res;
+                echo "$key-success\n";
                 usleep(10000);
+            } else {
+                echo "$key-defeated\n";
             }
         }
-
+        $this->writeContractLadder("\n");
+        echo "finish\n";
     }
 
     public function bianceWaiteSell($instid = 'BNBUSDT')
@@ -971,7 +975,7 @@ EOF;
                 $pre_value = 0;
                 $pre_key = 0;
             }
-            if ($wait_sell[$key]['quoteQty'] <= 100) {
+            if ($wait_sell[$key]['quoteQty'] <= 200) {
                 $pre_key = $key;
                 $pre_value += $wait_sell[$key]['quoteQty'];
             }
