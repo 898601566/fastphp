@@ -49,14 +49,14 @@ class Fastphp
 //        载入环境文件
     }
 
-    public function run()
+    public function run($argc = 0, $argv = [])
     {
 //      检测敏感字符并删除(反引用一个引用字符串)
         $this->removeMagicQuotes();
 //      删除自定义全局变量
         $this->unregisterGlobals();
 //      处理路由
-        $view = $this->route();
+        $view = $this->route($argc, $argv);
 //      输出内容
         $return_type = env('app.return_type');
         if (!empty($view)) {
@@ -67,10 +67,20 @@ class Fastphp
     /**
      *  路由处理
      */
-    public function route()
+    public function route($argc, $argv)
     {
         $request = Request::instance();
-        $request->init();
+
+        if (!empty($argc) && !empty($argv)) {
+            $request->module = $argv[1];
+            $request->controller = $argv[2];
+            $request->action = $argv[3];
+            $request->get = [];
+        } else {
+            $request->init();
+        }
+
+
         $controller = sprintf('app\%s\controller\%s', $request->module, $request->controller);
         $module = sprintf('%s/app/%s', APP_PATH, $request->module);
         if (!is_dir($module)) {

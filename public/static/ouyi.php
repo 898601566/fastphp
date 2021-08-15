@@ -16,8 +16,12 @@ define("HISTORY", FALSE);
 define("WEIXIN", TRUE);
 define("DINGDING", TRUE);
 define("EMAIL", TRUE);
-define("CYCLE", ['1W']);
+define("CYCLE", ['1W', '1D', '1H']);
 define("TIME", time());
+define("KRUN", 1);
+define("KHIGH", 2);
+define("KLOW", 3);
+define("KSTOP",4);
 define("BI", [
     '1INCH-USDT' => 'Ouyi',
     'ADA-USDT' => 'Common',
@@ -56,13 +60,6 @@ define("BI", [
     'XTZ-USDT' => 'Ouyi',
     'YFII-USDT' => 'Ouyi',
     'YFI-USDT' => 'Ouyi',
-    //    'CSPR-USDT' => 'Ouyi-无合约',
-    //    'AXS-USDT' => 'Common-无合约',
-    //    'DENT-USDT' => 'Common-无合约',
-    //        'ONE-USDT',
-    //        'DODO-USDT',
-    //        'BNB-USDT',
-    //        'O3-USDT',
 ]);
 
 /**
@@ -261,27 +258,34 @@ function week($timestamp, $ret_date = 1)
  */
 function checkDateOpportunity($timestamp, $bar, $instid)
 {
-    $translate = [
-        '1' => '开',
-        '2' => '高',
-        '3' => '低',
-        '4' => '收',
-    ];
     $search_res = get_data([
         'instId' => $instid,
         'limit' => LIMIT,
         'bar' => $bar,
         't' => $timestamp,
     ]);
-    $timestamp_week = week($timestamp / 1000);
+
+    switch (strtoupper($bar)) {
+        case '1W':
+            $timestamp_week = week($timestamp / 1000);
+            break;
+        case '1D':
+            $timestamp_week = strtotime(date("Y-m-d", $timestamp / 1000));
+            break;
+        case '1H':
+            $timestamp_week = strtotime(date("Y-m-d H", $timestamp / 1000));
+            break;
+    }
     $timestamp_week .= '000';
+
     //返回结果按日期倒序,前面的数据是日期较新
     if (!empty($search_res['data'])) {
         foreach ($search_res['data'] as $key => $value) {
             if ($value[0] > $timestamp) {
-                unset($search_res['data'][$key]);
+//                unset($search_res['data'][$key]);
             }
         }
+        //概率达不到标准的会被剔除
         $title = analysisMarket($search_res['data'], $instid);
         foreach ($title as $time => $value) {
             if (HISTORY) {
@@ -307,6 +311,7 @@ function checkDateOpportunity($timestamp, $bar, $instid)
                         $recommend_price = $GLOBALS['recommend_sell_price'][$time][$instid];
                         $suggest = $now_price >= $recommend_price ? "卖它," : '';
                     }
+                    $suggest = date("Y-m-d H:i:s", $time / 1000) . " $suggest";
                     $recommend_percentage =
                         round($now_price /
                               $recommend_price * 100, 2);
@@ -355,21 +360,21 @@ function analysisMarket($marketData, $instid)
         foreach ($marketData as $value) {
             foreach ($ma5_value as $timestamp => $item) {
                 if ($timestamp >= $value[0] && count($ma5_value[$timestamp]) < 5) {
-                    $ma5_value[$timestamp][] = $value[4];
+                    $ma5_value[$timestamp][] = $value[KSTOP];
                 }
             }
             foreach ($ma10_value as $timestamp => $item) {
                 if ($timestamp >= $value[0] && count($ma10_value[$timestamp]) < 10) {
-                    $ma10_value[$timestamp][] = $value[4];
+                    $ma10_value[$timestamp][] = $value[KSTOP];
                 }
             }
             //写入价格数据
             $GLOBALS['highest_price'][$instid] = $GLOBALS['highest_price'][$instid] ?? 0;
             $GLOBALS['highest_price'][$instid] =
-                $value[2] >= $GLOBALS['highest_price'][$instid] ? $value[2] : $GLOBALS['highest_price'][$instid];
-            $GLOBALS['now_price'][$value[0]][$instid] = $value[4];
-            $GLOBALS['recommend_buy_price'][$value[0]][$instid] = $value[3] * 1.05;
-            $GLOBALS['recommend_sell_price'][$value[0]][$instid] = $value[2] / 1.05;
+                $value[KHIGH] >= $GLOBALS['highest_price'][$instid] ? $value[KHIGH] : $GLOBALS['highest_price'][$instid];
+            $GLOBALS['now_price'][$value[0]][$instid] = $value[KSTOP];
+            $GLOBALS['recommend_buy_price'][$value[0]][$instid] = $value[KLOW] * 1.05;
+            $GLOBALS['recommend_sell_price'][$value[0]][$instid] = $value[KHIGH] / 1.05;
         }
         //清理无效数据
         foreach ($ma10_value as $timestamp => $item) {
@@ -441,14 +446,14 @@ function analysisMarket($marketData, $instid)
                     $score -= $goldenCrossFlag ? 0 : 1;
                     $goldenCrossFlag = TRUE;
                 }
-                if ($ma5[$timestamp] < $ma10[$timestamp]
+                if ($ma5[$pre_timestamp] < $ma10[$pre_timestamp]
                     && $ma5[$timestamp] > $ma10[$timestamp] - $minDifference) {
                     //五日平均线接近上穿十日平均线黄金交叉
                     $score += $goldenCrossFlag ? 0 : 0.8;
                     $goldenCrossFlag = TRUE;
                 }
 
-                if ($ma5[$timestamp] > $ma10[$timestamp]
+                if ($ma5[$pre_timestamp] > $ma10[$pre_timestamp]
                     && $ma5[$timestamp] < $ma10[$timestamp] + $minDifference) {
                     //五日平均线接近下穿十日平均线黄金交叉
                     $score -= $goldenCrossFlag ? 0 : 0.8;
@@ -509,7 +514,7 @@ function analysisMarket($marketData, $instid)
  */
 function writeContractLadder()
 {
-    $s = fopen("contract.md", "a");
+    $s = fopen(__DIR__ . "/contract.md", "a");
     fwrite($s, "|BI|最高|中间买点|1|1|1|2|2|2|4|4|4|8|8|8|16|16|16|\n");
     fwrite($s, "|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|\n");
     foreach ($GLOBALS['highest_price'] as $key => $value) {
@@ -534,18 +539,18 @@ function writeContractLadder()
  */
 function writeFileSuggest()
 {
-    $s = fopen("suggest.md", "a");
+    $s = fopen(__DIR__ . "/suggest.md", "a");
     fwrite($s, $GLOBALS['markdown_content']);
     fwrite($s, "\n");
     fclose($s);
 }
 
 
-function initMessage()
+function initMessage($bar)
 {
     $GLOBALS['is_notice'] = FALSE;
     $GLOBALS['html_content'] = date("Y-m-d H:i:s", TIME) . '<br>';
-    $GLOBALS['markdown_content'] = HISTORY ? "" : "# " . date("Y-m-d H:i:s", TIME) . "币种购买建议\n";
+    $GLOBALS['markdown_content'] = HISTORY ? "" : "# " . date("Y-m-d H:i:s", TIME) . " {$bar}币种购买建议\n";
     $GLOBALS['bi_suggest'] = [];
     $GLOBALS['highest_price'] = [];
     $GLOBALS['now_price'] = [];
@@ -554,7 +559,7 @@ function initMessage()
     $GLOBALS['percentage'] = [];
     $GLOBALS['html_content'] .= HISTORY ? "" : '<table>';
     $GLOBALS['html_content'] .= HISTORY ? "" : '<tr>';
-    $GLOBALS['html_content'] .= HISTORY ? "" : '<th>币种购买建议</th>';
+    $GLOBALS['html_content'] .= HISTORY ? "" : "<th>{$bar}币种购买建议</th>";
     $GLOBALS['html_content'] .= HISTORY ? "" : '<th>现在价格</th>';
     $GLOBALS['html_content'] .= HISTORY ? "" : '<th>建议价格</th>';
     $GLOBALS['html_content'] .= HISTORY ? "" : '<th>买点(越小越值得买)</th>';
@@ -593,30 +598,33 @@ function pushMessage()
  */
 function main_handler($event, $context)
 {
+
     $bars = CYCLE;
     $instids = BI;
     if (!empty(COMPRESS)) {
         $instids = array_chunk(BI, 5, TRUE);
         $instids = $instids[floor(date("i", TIME) / 10)];
     }
-    initMessage();
-    foreach ($instids as $instid => $platform) {
-        foreach ($bars as $bar) {
+    foreach ($bars as $bar) {
+        initMessage($bar);
+        foreach ($instids as $instid => $platform) {
             echo "$instid-success\n";
             checkDateOpportunity(TIME . '000', $bar, $instid);
-            COMPRESS ?? usleep(10000);
+            usleep(200000);
+        }
+        if (!empty($GLOBALS['is_notice'])) {
+            pushMessage();
+            if (!empty(MAIN)) {
+//                writeContractLadder();
+                writeFileSuggest();
+            }
+        } else {
+            echo "没有值得推送的内容\n";
         }
     }
-    if (!empty($GLOBALS['is_notice'])) {
-        pushMessage();
-    }
-    if (!empty(MAIN) && !empty($GLOBALS['is_notice'])) {
-        writeContractLadder();
-        writeFileSuggest();
-    }
-//    sdump($GLOBALS['html_content']);
-    return responce($event, $context, $GLOBALS['html_content']);
+    return responce("执行完毕");
 }
+
 
 if (!empty(MAIN)) {
 //0 */10 8-23 * * * *

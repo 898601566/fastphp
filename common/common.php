@@ -1,8 +1,11 @@
 <?php
 
+use GuzzleHttp\Client;
+
 
 /**
  *打印
+ *
  * @param $msg
  * @param int $red
  */
@@ -56,8 +59,10 @@ function url($url, $param = [])
 
 /**
  * array_merge但是保留key(当索引是数字是 array_merge会重新设置索引)
+ *
  * @param array $source_arr1 数组1
  * @param string $source_arr2 数组2
+ *
  * @return array 目标数组
  */
 function array_merge_plus(array $source_arr1)
@@ -74,10 +79,12 @@ function array_merge_plus(array $source_arr1)
 
 /**
  * 使用一个字符串分割另一个字符串(两次),注意'\n'和"\n"是不同的
+ *
  * @param $subject
  * @param $delimiter1
  * @param $delimiter2
  * @param $clear 是否跳过空白字符串,默认跳过
+ *
  * @return array
  */
 function explode_double($subject, $delimiter1, $delimiter2, $clear = 1)
@@ -113,5 +120,57 @@ function end_pre($print = 1)
     return $html_content;
 }
 
+/**
+ * 追加文件
+ *
+ * @param $filename
+ * @param $str
+ */
+function append_file($filename, $str)
+{
+    $s = fopen($filename, "a");
+    fwrite($s, $str);
+    fclose($s);
+}
 
+
+function proxy_get($url, $data = [], $header = [])
+{
+    $data = is_array($data) ? http_build_query($data) : trim($data, '&');
+    if (!empty($data)) {
+        $url = rtrim($url, '&') . (strpos($url, '?') === FALSE ? '?' : '&') . $data;
+    }
+    $url = trim($url, '&');
+    $config = [
+        // Base URI is used with relative requests
+        'base_uri' => $url,
+        // You can set any number of default request options.
+        'timeout' => 60,
+
+    ];
+    if (!empty($header)) {
+        $config['headers'] = $header;
+    }
+
+    $client = new Client($config);
+    try {
+        $httpRes = $client->get('',
+            [
+                'proxy' => [
+                    'http' => '127.0.0.1:7890', // Use this proxy with "http"
+                    'https' => '127.0.0.1:7890', // Use this proxy with "https",
+                ],
+                'verify' => FALSE,
+            ]);
+    }
+    catch (\GuzzleHttp\Exception\GuzzleException $e) {
+        the_print($e->getMessage());
+    }
+    if ($httpRes->getStatusCode() != 200) {
+        echo __FUNCTION__ . "fail\n";
+        var_dump($httpRes->getBody());
+        return FALSE;
+    }
+    return json_decode($httpRes->getBody(), 1);
+}
 

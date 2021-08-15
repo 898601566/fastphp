@@ -10,7 +10,6 @@ use common\template\Doclever;
 use fastphp\base\Config;
 use fastphp\base\Controller;
 use fastphp\base\Request;
-use GuzzleHttp\Client;
 use Helper\StringHelper;
 use PhpAmqpLib\Connection\AMQPStreamConnection;
 use PhpAmqpLib\Message\AMQPMessage;
@@ -847,90 +846,128 @@ EOF;
         return TRUE;
     }
 
-    function writeContractLadder($str)
+    protected function getBianceKlinesOne($instid = "BNBUSDT", $interval = "1w")
     {
-        $s = fopen("trade.md", "a");
-        fwrite($s, $str);
-        fclose($s);
+        $dateStr = "limit=100&symbol={$instid}&interval={$interval}";
+        $url = 'https://api.binance.com/api/v3/klines?' . $dateStr;
+        $header = ["X-MBX-APIKEY" => "bQFVXRGsAOg8C3i6vZUSa9cMtsfvNBuAnzUbYt9awl1C4h8HWXqaLrpG7C2G31UP"];
+        $res = proxy_get($url, [], $header);
     }
 
+    public function bianceKlines($instid = "BNBUSDT", $interval = "1w")
+    {
+        $biMap = [
+            'ADA-USDT' => 'Binance合约',
+            'BCH-USDT' => 'Binance合约',
+            'BNB-USDT' => 'Binance现货',
+            'BTC-USDT' => 'Binance合约',
+            'CAKE-USDT' => 'Binance现货',
+            'DENT-USDT' => 'Binance现货',
+            'DODO-USDT' => 'Binance现货',
+            'DOGE-USDT' => 'Binance合约',
+            'DOT-USDT' => 'Binance合约',
+            'EGLD-USDT' => 'Binance合约',
+            'EOS-USDT' => 'Binance合约',
+            'ETC-USDT' => 'Binance合约',
+            'ETH-USDT' => 'Binance合约',
+            'FIL-USDT' => 'Binance合约',
+            'LINK-USDT' => 'Binance合约',
+            'LTC-USDT' => 'Binance合约',
+            'MATIC-USDT' => 'Binance现货',
+            'MANA-USDT' => 'Binance现货',
+            'SXP-USDT' => 'Binance现货',
+            'THETA-USDT' => 'Binance合约',
+            'TRX-USDT' => 'Binance合约',
+            'UNI-USDT' => 'Binance合约',
+            'XLM-USDT' => 'Binance合约',
+            'XRP-USDT' => 'Binance合约',
+        ];
+        foreach ($bars as $bar) {
+            initMessage($bar);
+            foreach ($instids as $instid => $platform) {
+                echo "$instid-success\n";
+                checkDateOpportunity(TIME . '000', $bar, $instid);
+                usleep(200000);
+            }
+            if (!empty($GLOBALS['is_notice'])) {
+                pushMessage();
+                if (!empty(MAIN)) {
+//                writeContractLadder();
+                    writeFileSuggest();
+                }
+            } else {
+                echo "没有值得推送的内容\n";
+            }
+        }
+    }
+
+    /**
+     * 币安现货被套计算
+     */
     public function bianceTrade()
     {
         $biMap = [
-//            '1INCH-USDT' => 'Ouyi',
-//            'ADA-USDT' => 'Common',
-//            'ALGO-USDT' => 'Ouyi',
-//            'ATOM-USDT' => 'Ouyi',
-'BCH-USDT' => 'Common',
-'BNB-USDT' => 'Binance',
-'BTC-USDT' => 'Common',
-'CAKE-USDT' => 'Binance',
-//            'DASH-USDT' => 'Ouyi',
-'DENT-USDT' => 'Binance',
-'DODO-USDT' => 'Binance',
-'DOGE-USDT' => 'Common',
-'DOT-USDT' => 'Common',
-'EGLD-USDT' => 'Binance',
-'EOS-USDT' => 'Common',
-'ETC-USDT' => 'Common',
-'ETH-USDT' => 'Common',
-'FIL-USDT' => 'Binance',
-'LINK-USDT' => 'Common',
-'LTC-USDT' => 'Common',
-'MATIC-USDT' => 'Binance',
-'MANA-USDT' => 'Binance',
-'ONE-USDT' => 'Binance',
-'SXP-USDT' => 'Common',
-'THETA-USDT' => 'Common',
-'TRX-USDT' => 'Binance',
-'UNI-USDT' => 'Common',
-'XLM-USDT' => 'Common',
-'XRP-USDT' => 'Common',
+            'ADA-USDT' => 'Binance合约',
+            'BCH-USDT' => 'Binance合约',
+            'BNB-USDT' => 'Binance现货',
+            'BTC-USDT' => 'Binance合约',
+            'CAKE-USDT' => 'Binance现货',
+            'DENT-USDT' => 'Binance现货',
+            'DODO-USDT' => 'Binance现货',
+            'DOGE-USDT' => 'Binance合约',
+            'DOT-USDT' => 'Binance合约',
+            'EGLD-USDT' => 'Binance合约',
+            'EOS-USDT' => 'Binance合约',
+            'ETC-USDT' => 'Binance合约',
+            'ETH-USDT' => 'Binance合约',
+            'FIL-USDT' => 'Binance合约',
+            'LINK-USDT' => 'Binance合约',
+            'LTC-USDT' => 'Binance合约',
+            'MATIC-USDT' => 'Binance现货',
+            'MANA-USDT' => 'Binance现货',
+            'SXP-USDT' => 'Binance现货',
+            'THETA-USDT' => 'Binance合约',
+            'TRX-USDT' => 'Binance合约',
+            'UNI-USDT' => 'Binance合约',
+            'XLM-USDT' => 'Binance合约',
+            'XRP-USDT' => 'Binance合约',
         ];
+        append_file("trade.md", date("Y-m-d H:i:s") . "套套\n");
         foreach ($biMap as $key => $value) {
-            $res = $this->bianceWaiteSell(str_replace("-", "", $key));
+            $res = $this->bianceWaiteSell(str_replace("-", "", $key), $value);
             if (!empty($res)) {
-                $this->writeContractLadder($res);
-                echo "$key-success\n";
-                usleep(10000);
+                append_file("trade.md", $res);
+                echo "$key-success<br>\n";
+                usleep(500000);
             } else {
-                echo "$key-defeated\n";
+                echo "$key-defeated<br>\n";
             }
         }
-        $this->writeContractLadder("\n");
+        append_file("trade.md", "\n");
         echo "finish\n";
     }
 
-    public function bianceWaiteSell($instid = 'BNBUSDT')
+    /**
+     * 币安现货(单个)被套计算
+     *
+     * @param string $instid
+     *
+     * @return string
+     */
+    protected function bianceWaiteSell($instid = 'BNBUSDT', $platform = '')
     {
         $timestamp = time() . "000";
         $dateStr = "timestamp={$timestamp}&recvWindow=60000&symbol={$instid}";
         $sign = hash_hmac("sha256", $dateStr,
             "wtYEEGbTRwO2w1BnNklcG8hL6fEue3TXKSFnzDjKIJsOc9klGLcbw8TTYdRmExXH");
         $url = 'https://api.binance.com/api/v3/myTrades?' . $dateStr . "&signature={$sign}";
-        $client = new Client([
-            // Base URI is used with relative requests
-            'base_uri' => $url,
-            // You can set any number of default request options.
-            'timeout' => 2.0,
-            'headers' => ["X-MBX-APIKEY" => "bQFVXRGsAOg8C3i6vZUSa9cMtsfvNBuAnzUbYt9awl1C4h8HWXqaLrpG7C2G31UP"],
-        ]);
-        @$httpRes = $client->get('',
-            [
-                'proxy' => [
-                    'http' => '127.0.0.1:7890', // Use this proxy with "http"
-                    'https' => '127.0.0.1:7890', // Use this proxy with "https",
-                ],
-                'verify' => FALSE,
-            ]);
-        if ($httpRes->getStatusCode() != 200) {
-            var_dump($httpRes->getBody());
-            return FALSE;
-        }
-        $res = json_decode($httpRes->getBody(), 1);
+        $header = ["X-MBX-APIKEY" => "bQFVXRGsAOg8C3i6vZUSa9cMtsfvNBuAnzUbYt9awl1C4h8HWXqaLrpG7C2G31UP"];
+        $res = proxy_get($url, [], $header);
+        //价格排序
         array_multisort(array_column($res, "price"), SORT_ASC, $res);
         $buyArr = [];
         $sellArr = [];
+        //价格录入
         foreach ($res as $key => $value) {
             if (!empty($value["isBuyer"])) {
                 $buyArr[] = $value;
@@ -938,6 +975,7 @@ EOF;
                 $sellArr[] = $value;
             }
         }
+        //价格抵消
         foreach ($sellArr as $key1 => &$sellValue) {
             foreach ($buyArr as $key2 => &$buyValue) {
                 if ($sellValue['price'] > $buyValue['price'] && $sellValue['quoteQty'] >= 0) {
@@ -953,6 +991,8 @@ EOF;
                             break;
                         } else {
                             $buyValue['quoteQty'] = $sellValue['quoteQty'] = 0;
+                            unset($sellArr[$key1]);
+                            unset($buyArr[$key2]);
                             break;
                         }
                     }
@@ -962,9 +1002,11 @@ EOF;
             }
         }
         $wait_sell = [];
+        //构造波段(1.1)价格
         foreach ($buyArr as $key => $value) {
             $wait_sell[] = ['quoteQty' => ceil($value['quoteQty']), 'price' => $value['price'] * 1.11];
         }
+        //价格累加,主要是把数额小的合并了
         $temp = $wait_sell;
         $pre_key = 0;
         $pre_value = 0;
@@ -975,7 +1017,7 @@ EOF;
                 $pre_value = 0;
                 $pre_key = 0;
             }
-            if ($wait_sell[$key]['quoteQty'] <= 200) {
+            if ($wait_sell[$key]['quoteQty'] <= 300) {
                 $pre_key = $key;
                 $pre_value += $wait_sell[$key]['quoteQty'];
             }
@@ -984,7 +1026,8 @@ EOF;
         foreach ($wait_sell as $key => $value) {
             $ret .= "{$value["price"]}({$value["quoteQty"]}),";
         }
-        return "|$instid|$ret|\n";
+        echo "|$instid($platform)|$ret|<br>\n";
+        return "|$instid($platform)|$ret|\n";
     }
 
 }
