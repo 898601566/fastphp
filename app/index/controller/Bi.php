@@ -2,6 +2,7 @@
 
 namespace app\index\controller;
 
+use app\index\model\Suggest;
 use common\Http;
 use fastphp\base\Controller;
 use Helper\CurlHelper;
@@ -22,17 +23,18 @@ define("HISTORY", FALSE);
 define("WEIXIN", TRUE);
 define("DINGDING", TRUE);
 define("EMAIL", TRUE);
-define("INTERVAL", [
-//    '1w',
-    '1d',
-    //    '1h',
-]);
+define("1D", '1d',);
+define("1W", '1w');
+define("1H", '1h');
 define("TIME", time());
+define("KTIME", 0);
 define("KRUN", 1);
 define("KHIGH", 2);
 define("KLOW", 3);
 define("KSTOP", 4);
-define("BIMAP", [
+define("BINANCE", "BINANCE");
+define("OUYI", "OUYI");
+define("BINANCEMAP", [
     'ADA-USDT' => 'Binance合约',
     'BCH-USDT' => 'Binance合约',
     'BNB-USDT' => 'Binance现货',
@@ -58,6 +60,47 @@ define("BIMAP", [
     'XLM-USDT' => 'Binance合约',
     'XRP-USDT' => 'Binance合约',
 ]);
+define("OUYIMAP", [
+    '1INCH-USDT' => 'Ouyi',
+    'ADA-USDT' => 'Common',
+    'ALGO-USDT' => 'Ouyi',
+    'ATOM-USDT' => 'Ouyi',
+    'BCH-USDT' => 'Common',
+    'BSV-USDT' => 'Ouyi',
+    'BTC-USDT' => 'Common',
+    'BTT-USDT' => 'Ouyi',
+    'CRV-USDT' => 'Ouyi',
+    'DASH-USDT' => 'Ouyi',
+    'DOGE-USDT' => 'Common',
+    'DOT-USDT' => 'Common',
+    'EOS-USDT' => 'Common',
+    'EGLD-USDT' => 'Binance',
+    'ETC-USDT' => 'Common',
+    'ETH-USDT' => 'Common',
+    'FIL-USDT' => 'Binance',
+    'GRT-USDT' => 'Ouyi',
+    'IOST-USDT' => 'Ouyi',
+    'IOTA-USDT' => 'Ouyi',
+    'KNC-USDT' => 'Ouyi',
+    'KSM-USDT' => 'Ouyi',
+    'LINK-USDT' => 'Common',
+    'LTC-USDT' => 'Common',
+    'ONT-USDT' => 'Ouyi',
+    'OKB-USDT' => 'Ouyi',
+    'QTUM-USDT' => 'Ouyi',
+    'SUSHI-USDT' => 'Ouyi',
+    'THETA-USDT' => 'Common',
+    'TRX-USDT' => 'Ouyi',
+    'UNI-USDT' => 'Common',
+    'XLM-USDT' => 'Common',
+    'XMR-USDT' => 'Ouyi',
+    'XRP-USDT' => 'Common',
+    'XTZ-USDT' => 'Ouyi',
+    'YFII-USDT' => 'Ouyi',
+    'YFI-USDT' => 'Ouyi',
+]);
+
+set_time_limit(3000);
 
 class Bi extends Controller
 {
@@ -68,6 +111,8 @@ class Bi extends Controller
         $GLOBALS['html_content'] = date("Y-m-d H:i:s", TIME) . '<br>';
         $GLOBALS['markdown_content'] = HISTORY ? "" : "# " . date("Y-m-d H:i:s", TIME) . " {$bar}币种购买建议<br>\n";
         $GLOBALS['bi_suggest'] = [];
+        $GLOBALS['score_reason'] = [];
+        $GLOBALS['score'] = [];
         $GLOBALS['highest_price'] = [];
         $GLOBALS['now_price'] = [];
         $GLOBALS['recommend_buy_price'] = [];
@@ -78,7 +123,7 @@ class Bi extends Controller
         $GLOBALS['html_content'] .= HISTORY ? "" : "<th>{$bar}币种购买建议</th>";
         $GLOBALS['html_content'] .= HISTORY ? "" : '<th>现在价格</th>';
         $GLOBALS['html_content'] .= HISTORY ? "" : '<th>建议价格</th>';
-        $GLOBALS['html_content'] .= HISTORY ? "" : '<th>买点(越小越值得买)</th>';
+        $GLOBALS['html_content'] .= HISTORY ? "" : '<th>买点(买时小好,卖时大好)</th>';
         $GLOBALS['html_content'] .= HISTORY ? "" : '</tr>';
     }
 
@@ -144,21 +189,24 @@ class Bi extends Controller
         $ma5 = [];
         $ma10 = [];
 
+        //要按日期倒序,日期较新的放前面
+        array_multisort(array_column($marketData, KTIME), SORT_DESC, SORT_NUMERIC, $marketData);
+
         if (!empty($marketData)) {
             //初始化
             foreach ($marketData as $key => $value) {
-                $ma10_value[$value[0]] = [];
-                $ma5_value[$value[0]] = [];
+                $ma10_value[$value[KTIME]] = [];
+                $ma5_value[$value[KTIME]] = [];
             }
-            //根据日期写入均线数据
-            foreach ($marketData as $value) {
+            //根据日期写入均线数据,这里需要日期降序的数组
+            foreach ($marketData as $key => $value) {
                 foreach ($ma5_value as $timestamp => $item) {
-                    if ($timestamp >= $value[0] && count($ma5_value[$timestamp]) < 5) {
+                    if ($timestamp >= $value[KTIME] && count($ma5_value[$timestamp]) < 5) {
                         $ma5_value[$timestamp][] = $value[KSTOP];
                     }
                 }
                 foreach ($ma10_value as $timestamp => $item) {
-                    if ($timestamp >= $value[0] && count($ma10_value[$timestamp]) < 10) {
+                    if ($timestamp >= $value[KTIME] && count($ma10_value[$timestamp]) < 10) {
                         $ma10_value[$timestamp][] = $value[KSTOP];
                     }
                 }
@@ -167,9 +215,19 @@ class Bi extends Controller
                 $GLOBALS['highest_price'][$instid] =
                     $value[KHIGH] >= $GLOBALS['highest_price'][$instid] ? $value[KHIGH] :
                         $GLOBALS['highest_price'][$instid];
-                $GLOBALS['now_price'][$value[0]][$instid] = $value[KSTOP];
-                $GLOBALS['recommend_buy_price'][$value[0]][$instid] = $value[KLOW] * 1.05;
-                $GLOBALS['recommend_sell_price'][$value[0]][$instid] = $value[KHIGH] / 1.05;
+                $GLOBALS['now_price'][$value[KTIME]][$instid] = $value[KSTOP];
+                $avg = ($value[KLOW] + $value[KHIGH]) / 2;
+                $pre_key = $key - 86400 * 7 * 1000;
+                if (!empty($marketData[$pre_key])) {
+                    $pre_avg = ($marketData[$pre_key][KLOW] + $marketData[$pre_key][KHIGH]) / 2;
+                    $GLOBALS['recommend_buy_price'][$value[KTIME]][$instid] =
+                        ($pre_avg + $avg) / 2;
+                    $GLOBALS['recommend_sell_price'][$value[KTIME]][$instid] =
+                        ($pre_avg + $avg) / 2;
+                } else {
+                    $GLOBALS['recommend_buy_price'][$value[KTIME]][$instid] = $avg;
+                    $GLOBALS['recommend_sell_price'][$value[KTIME]][$instid] = $avg;
+                }
             }
             //清理无效数据
             foreach ($ma10_value as $timestamp => $item) {
@@ -192,11 +250,13 @@ class Bi extends Controller
                     $ma10[$timestamp] = array_sum($ma10_value[$timestamp]) / 10;
                 }
             }
+
             //计算$instid的最终走向
             $pre_timestamp = '';
             $title = [];
-            $ma10 = array_reverse($ma10, TRUE);
-            $ma5 = array_reverse($ma5, TRUE);
+            //按日期升序,日期新的放后面,因为要用到前面的值
+            ksort($ma10, TRUE);
+            ksort($ma5, TRUE);
             foreach ($ma10 as $timestamp => $item) {
                 if (!empty($pre_timestamp)) {
                     //计算最小差值
@@ -292,7 +352,13 @@ class Bi extends Controller
 
                     $score *= 100;
 
-                    $platform = BIMAP[$instid];
+                    if (!empty(BINANCEMAP[$instid])) {
+                        $platform = BINANCEMAP[$instid];
+                    }
+                    if (!empty(OUYIMAP[$instid])) {
+                        $platform = OUYIMAP[$instid];
+                    }
+
                     switch (TRUE) {
                         case $score == 0:
                             break;
@@ -322,6 +388,9 @@ class Bi extends Controller
 //                    }
                     if (!empty($title[$timestamp])) {
                         $GLOBALS['bi_suggest'][$timestamp][$instid] = $title[$timestamp];
+                        $GLOBALS['score'][$timestamp][$instid] = $score;
+                        $GLOBALS['score_reason'][$timestamp][$instid] =
+                            sprintf("%s,%s,%s", $ma5Flag ?? '', $goldenCrossFlag ?? '', $ma10Flag ?? '');
                         if (HISTORY) {
                             the_print(date("Y-m-d H:i:s", $timestamp / 1000) . " " . $title[$timestamp]);
                             the_print($ma5Flag, "false");
@@ -368,33 +437,69 @@ class Bi extends Controller
      *
      * @return bool|void
      */
-    protected function checkDateOpportunity($timestamp, $bar, $instid)
+    protected function checkDateOpportunity($timestamp, $bar, $instid, $platform = BINANCE)
     {
-        $search_res = $this->getBianceKlinesOne($instid, $bar);
+        echo "$instid-check<br>\n";
+
+        if ($platform == BINANCE) {
+
+            $search_res = $this->getBinanceKlinesOne($instid, $bar);
+        }
+        if ($platform == OUYI) {
+
+            $search_res = $this->getOuyiKlinesOne($timestamp, $instid, $bar);
+            $search_res = !empty($search_res) ? $search_res['data'] : [];
+        }
+
         switch (strtoupper($bar)) {
             case '1W':
-                $timestamp_week = $this->week($timestamp / 1000);
+                $timestamp_start = $this->week($timestamp / 1000);
                 break;
             case '1D':
-                $timestamp_week = strtotime(date("Y-m-d", $timestamp / 1000));
+                $timestamp_start = strtotime(date("Y-m-d", $timestamp / 1000));
                 break;
             case '1H':
-                $timestamp_week = strtotime(date("Y-m-d H", $timestamp / 1000));
+                $timestamp_start = strtotime(date("Y-m-d H", $timestamp / 1000));
                 break;
         }
-        $timestamp_week .= '000';
+        $timestamp_start .= '000';
 
         if (!empty($search_res)) {
-            //返回结果按日期倒序,前面的数据是日期较新
-            krsort($search_res);
             foreach ($search_res as $key => $value) {
-                if ($value[0] > $timestamp) {
+                if ($value[KTIME] > $timestamp) {
                     unset($search_res[$key]);
                 }
             }
             //概率达不到标准的会被剔除
             $title = $this->analysisMarket($search_res, $instid);
             foreach ($title as $time => $value) {
+                switch (strtoupper($bar)) {
+                    case '1W':
+                        $timestamp_end = $time + 86400 * 7 * 1000;
+                        break;
+                    case '1D':
+                        $timestamp_end = $time + 86400 * 7 * 1000;
+                        break;
+                    case '1H':
+                        $timestamp_end = $time + 86400 * 7 * 1000;
+                        break;
+                }
+                $now_price = $GLOBALS['now_price'][$time][$instid];
+                $highest_price = $GLOBALS['highest_price'][$instid];
+                $highest_percentage = round($now_price / $highest_price * 100, 2);
+                $bi_suggest = $GLOBALS['bi_suggest'][$time][$instid];
+                $score = $GLOBALS['score'][$time][$instid];
+                $score_reason = $GLOBALS['score_reason'][$time][$instid];
+                if (mb_strpos($bi_suggest, '建')) {
+                    $recommend_price = $GLOBALS['recommend_buy_price'][$time][$instid];
+                    $suggest = $now_price <= $recommend_price ? "买它," : '';
+
+                } else {
+                    $recommend_price = $GLOBALS['recommend_sell_price'][$time][$instid];
+                    $suggest = $now_price >= $recommend_price ? "卖它," : '';
+                }
+                $recommend_percentage = round($now_price / $recommend_price * 100, 2);
+                $buyPoint = round(($recommend_percentage + $highest_percentage) / 2, 2);
                 if (HISTORY) {
                     $GLOBALS['markdown_content'] .= date("Y-m-d", $time / 1000) . " " .
                                                     $GLOBALS['bi_suggest'][$time][$instid] .
@@ -403,35 +508,36 @@ class Bi extends Controller
                                                 $GLOBALS['bi_suggest'][$time][$instid] .
                                                 "<br>";
                     $GLOBALS['is_notice'] = TRUE;
+                    $res = Suggest::instance()->save([
+                        'inst' => $instid,
+                        'cycle' => $bar,
+                        'create_time' => $timestamp,
+                        'update_time' => $timestamp,
+                        'start_time' => $time,
+                        'end_time' => $timestamp_end,
+                        'suggest' => "$suggest{$bi_suggest}",
+                        'highest_price' => $highest_price,
+                        'now_price' => $now_price,
+                        'recommend_price' => $recommend_price,
+                        'buy_point' => $buyPoint,
+                        'score' => $score,
+                        'score_reason' => $score_reason,
+                    ], [
+                        'inst' => $instid,
+                        'cycle' => $bar,
+                        'start_time' => $timestamp_start,
+                        'end_time' => $timestamp_end,
+                    ]);
                 } else {
-                    if ($timestamp_week == $time || 60 * 60 * 8 * 1000 + $timestamp_week == $time) {
+                    if ($timestamp_start == $time || 60 * 60 * 8 * 1000 + $timestamp_start == $time) {
                         $GLOBALS['html_content'] .= '<tr>';
-                        $highest_percentage =
-                            round($GLOBALS['now_price'][$time][$instid] /
-                                  $GLOBALS['highest_price'][$instid] * 100, 2);
-                        $now_price = $GLOBALS['now_price'][$time][$instid];
-
-                        $bi_suggest = $GLOBALS['bi_suggest'][$time][$instid];
-                        if (mb_strpos($bi_suggest, '建')) {
-                            $recommend_price = $GLOBALS['recommend_buy_price'][$time][$instid];
-                            $suggest = $now_price <= $recommend_price ? "买它," : '';
-
-                        } else {
-                            $recommend_price = $GLOBALS['recommend_sell_price'][$time][$instid];
-                            $suggest = $now_price >= $recommend_price ? "卖它," : '';
-                        }
-                        $suggest = date("Y-m-d H:i:s", $time / 1000) . " $suggest";
-                        $recommend_percentage =
-                            round($now_price /
-                                  $recommend_price * 100, 2);
-                        $buyPoint = round(($recommend_percentage + $highest_percentage) / 2, 2);
                         $GLOBALS['html_content'] .= "<td>$suggest{$bi_suggest}</td>"
                                                     . "<td>{$now_price}</td>"
                                                     . "<td>{$recommend_price}</td>"
                                                     . "<td>{$buyPoint}%</td>";
                         $GLOBALS['markdown_content'] .= "- {$suggest}"
                                                         . "{$bi_suggest}"
-                                                        . ",最高价格:{$GLOBALS['highest_price'][$instid]}"
+                                                        . ",最高价格:{$highest_price}"
                                                         . ",现在价格:{$now_price}"
                                                         . ",建议价格:{$recommend_price}"
                                                         . ",现在价格/最高价格:{$highest_percentage}%"
@@ -439,6 +545,26 @@ class Bi extends Controller
                                                         . ",买点:{$buyPoint}%<br>\n";
                         $GLOBALS['html_content'] .= '</tr>';
                         $GLOBALS['is_notice'] = TRUE;
+                        $res = Suggest::instance()->save([
+                            'inst' => $instid,
+                            'cycle' => $bar,
+                            'create_time' => $timestamp,
+                            'update_time' => $timestamp,
+                            'start_time' => $timestamp_start,
+                            'end_time' => $timestamp_end,
+                            'suggest' => "$suggest{$bi_suggest}",
+                            'highest_price' => $highest_price,
+                            'now_price' => $now_price,
+                            'recommend_price' => $recommend_price,
+                            'buy_point' => $buyPoint,
+                            'score' => $score,
+                            'score_reason' => $score_reason,
+                        ], [
+                            'inst' => $instid,
+                            'cycle' => $bar,
+                            'start_time' => $timestamp_start,
+                            'end_time' => $timestamp_end,
+                        ]);
                         break;
                     }
                 }
@@ -446,27 +572,79 @@ class Bi extends Controller
         }
     }
 
-    protected function getBianceKlinesOne($instid = "BNBUSDT", $interval = "1w")
+    protected function getOuyiKlinesOne($timestamp, $instid = "OKB-USDT", $interval = "1w")
+    {
+        $limit = LIMIT;
+        $interval = strtoupper($interval);
+        $dateStr = "limit={$limit}&instId={$instid}&bar={$interval}&t={$timestamp}";
+        $url = 'https://www.ouyi.run/priapi/v5/market/candles?' . $dateStr;
+        $res = proxy_get($url, []);
+        return $res;
+    }
+
+    protected function getBinanceKlinesOne($instid = "BNBUSDT", $interval = "1w")
     {
         $limit = LIMIT;
         $instid = str_replace("-", "", $instid);
         $dateStr = "limit={$limit}&symbol={$instid}&interval={$interval}";
-        $url = 'https://api.binance.com/api/v3/klines?' . $dateStr;
+        $url = 'https://api2.binance.com/api/v3/klines?' . $dateStr;
         $header = ["X-MBX-APIKEY" => "bQFVXRGsAOg8C3i6vZUSa9cMtsfvNBuAnzUbYt9awl1C4h8HWXqaLrpG7C2G31UP"];
         $res = proxy_get($url, [], $header);
         return $res;
     }
 
-    public function bianceKlines($instid = "BNBUSDT", $interval = "1w")
+    public function ouyiDayKlines()
     {
-        foreach (INTERVAL as $bar) {
-            $this->initMessage($bar);
-            append_file("interval.md", $bar);
-            foreach (BIMAP as $instid => $platform) {
-                echo "$instid-success<br>\n";
-                $res = $this->checkDateOpportunity(TIME . '000', $bar, $instid);
+        return $this->ouyiKlines("1d");
+    }
 
-                usleep(200000);
+    public function ouyiWeekKlines()
+    {
+        return $this->ouyiKlines("1w");
+    }
+
+
+    public function binanceDayKlines()
+    {
+        return $this->binanceKlines("1d");
+    }
+
+    public function binanceWeekKlines()
+    {
+        return $this->binanceKlines("1w");
+    }
+
+    protected function ouyiKlines($interval = "1w", $instidOne = "")
+    {
+        try {
+            $this->initMessage($interval);
+            if (!empty($instidOne)) {
+                $res = $this->checkDateOpportunity(TIME . '000', $interval, $instidOne, OUYI);
+            } else {
+                foreach (OUYIMAP as $instid => $platform) {
+                    $res = $this->checkDateOpportunity(TIME . '000', $interval, $instid, OUYI);
+                    usleep(200000);
+                }
+            }
+            return "执行完毕<br>\n";
+        }
+        catch (\Exception $exception) {
+            sdump($exception);
+        }
+    }
+
+    protected function binanceKlines($interval = "1w", $instidOne = "")
+    {
+        try {
+            $this->initMessage($interval);
+            append_file("interval.md", $interval);
+            if (!empty($instidOne)) {
+                $res = $this->checkDateOpportunity(TIME . '000', $interval, $instidOne);
+            } else {
+                foreach (BINANCEMAP as $instid => $platform) {
+                    $res = $this->checkDateOpportunity(TIME . '000', $interval, $instid);
+                    usleep(200000);
+                }
             }
             if (!empty($GLOBALS['is_notice'])) {
                 $this->pushMessage();
@@ -477,9 +655,13 @@ class Bi extends Controller
             } else {
                 echo "没有值得推送的内容<br>\n";
             }
+            the_print($GLOBALS['html_content']);
+            echo "执行完毕<br>\n";
+            return "执行完毕<br>\n";
         }
-        the_print($GLOBALS['html_content']);
-        echo "执行完毕<br>\n";
+        catch (\Exception $exception) {
+            sdump($exception);
+        }
     }
 
     /**
@@ -492,7 +674,7 @@ class Bi extends Controller
         fwrite($s, "|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|<br>\n");
         foreach ($GLOBALS['highest_price'] as $key => $value) {
             $value = round($value, 5);
-            $platform = BIMAP[$key];
+            $platform = BINANCEMAP[$key];
             $lineStr = "|{$key}({$platform})|{$value}";
             $value *= 0.5;
             $lineStr .= "|" . round($value, 5);
@@ -521,22 +703,21 @@ class Bi extends Controller
     /**
      * 币安现货被套计算
      */
-    public function bianceTrade()
+    public function binanceTrade()
     {
         append_file("trade.md", date("Y-m-d H:i:s") . "套套<br>\n");
-        foreach (BIMAP as $key => $value) {
-            $res = $this->bianceWaitSell(str_replace("-", "", $key), $value);
+        foreach (BINANCEMAP as $key => $value) {
+            $res = $this->binanceWaitSell(str_replace("-", "", $key), $value);
             if (!empty($res)) {
                 append_file("trade.md", $res);
                 echo "$key-success<br><br>\n";
-                usleep(500000);
+                usleep(200000);
             } else {
                 echo "$key-defeated<br><br>\n";
             }
         }
         append_file("trade.md", "<br>\n");
-        var_dump($res);
-        echo "finish<br>\n";
+        $this->sendHtml("finish");
     }
 
     /**
@@ -546,7 +727,7 @@ class Bi extends Controller
      *
      * @return string
      */
-    protected function bianceWaitSell($instid = 'BNBUSDT', $platform = '')
+    protected function binanceWaitSell($instid = 'BNBUSDT', $platform = '')
     {
         $timestamp = time() . "000";
         $dateStr = "timestamp={$timestamp}&recvWindow=60000&symbol={$instid}";

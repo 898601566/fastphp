@@ -889,6 +889,7 @@ EOF;
                 checkDateOpportunity(TIME . '000', $bar, $instid);
                 usleep(200000);
             }
+            pushCommonMessage();
             if (!empty($GLOBALS['is_notice'])) {
                 pushMessage();
                 if (!empty(MAIN)) {

@@ -165,6 +165,7 @@ function proxy_get($url, $data = [], $header = [])
     }
     catch (\GuzzleHttp\Exception\GuzzleException $e) {
         the_print($e->getMessage());
+//        sdump($e->getMessage());
     }
     if ($httpRes->getStatusCode() != 200) {
         echo __FUNCTION__ . "fail\n";

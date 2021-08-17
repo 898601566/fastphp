@@ -6,9 +6,9 @@ use fastphp\base\InstanceTrait;
 use model\Model;
 
 /**
- * WeekSuggest
+ * Suggest
  */
-class WeekSuggest extends Model
+class Suggest extends Model
 {
     use  InstanceTrait;
 
@@ -18,6 +18,6 @@ class WeekSuggest extends Model
      * 这里就是 item 表
      * @var string
      */
-    public $table = 'week_suggest';
+    public $table = 'suggest';
     public $id = "id";
 }
