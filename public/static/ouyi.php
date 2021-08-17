@@ -17,7 +17,8 @@ define("WEIXIN", TRUE);
 define("DINGDING", TRUE);
 define("EMAIL", TRUE);
 define("CYCLE", [
-    '1W', '1D', '1H',
+    '1W',
+    '1D',
 ]);
 define("TIME", time());
 define("KTIME", 0);
@@ -184,7 +185,7 @@ function sdump(...$param)
     echo "<pre>";
     foreach ($param as $value) {
         var_export($value);
-        echo "<br>\n";
+        echo "\n";
     }
     exit;
 }
@@ -300,47 +301,19 @@ function checkDateOpportunity($timestamp, $bar, $instid)
             }
         }
         //概率达不到标准的会被剔除
-        $res = analysisMarket($search_res, $instid);
+        $res = analysisMarket($search_res, $instid, $bar);
+        $ret = [];
         foreach ($res as $time => $value) {
-            switch (strtoupper($bar)) {
-                case '1W':
-                    $timestamp_end = $time + 60 * 60 * 24 * 7 * 1000;
-                    break;
-                case '1D':
-                    $timestamp_end = $time + 60 * 60 * 24 * 1 * 1000;
-                    break;
-                case '1H':
-                    $timestamp_end = $time + 60 * 60 * 1000;
-                    break;
-            }
-            $now_price = $res[$time]['now_price'];
-            $highest_price = $res[$time]['highest_price'];
-            $highest_percentage = round($now_price / $highest_price * 100, 2);
-            $score = $res[$time]['score'];
-            $score_reason = $res[$time]['score_reason'];
-            $recommend_price = $res[$time]['recommend_price'];
-            $recommend_percentage = $res[$time]['recommend_percentage'];
-            $buyPoint = $res[$time]['buyPoint'];
             if (HISTORY) {
-                $GLOBALS['markdown_content'] .= json_encode($res[$time], JSON_UNESCAPED_UNICODE) . "<br>";
-                $GLOBALS['is_notice'] = TRUE;
+                $ret = $res;
             } else {
                 if ($timestamp_week == $time || 60 * 60 * 8 * 1000 + $timestamp_week == $time) {
-                    $GLOBALS['markdown_content'] .= "- {$instid}-{$score_reason}<br>"
-                                                    . ",分数:{$score}"
-                                                    . ",现在价格:{$now_price}"
-                                                    . ",买点:{$buyPoint}%<br>\n";
-                    $GLOBALS['common_suggest'][$instid][$bar] = [
-                        'score' => $score,
-                        'instid' => $instid,
-                        'bar' => $bar,
-                        'score_reason' => $score_reason,
-                    ];
-                    $GLOBALS['is_notice'] = TRUE;
+                    $ret = $res[$time];
                     break;
                 }
             }
         }
+        return $ret;
     }
 }
 
@@ -351,9 +324,9 @@ function checkDateOpportunity($timestamp, $bar, $instid)
  *
  * @return array
  */
-function analysisMarket($marketData, $instid)
+function analysisMarket($marketData, $instid, $bar)
 {
-    echo "analysisMarket-$instid<br>\n";
+    echo "analysisMarket-$instid\n";
     $ma5_value = [];
     $ma10_value = [];
     $ma5 = [];
@@ -379,18 +352,18 @@ function analysisMarket($marketData, $instid)
             }
             //写入价格数据
 
-            $res[$value[KTIME]]['highest_price'] = $res[$value[KTIME]]['highest_price'] ?? 0;
-            $res[$value[KTIME]]['highest_price'] =
-                $value[KHIGH] >= $res[$value[KTIME]]['highest_price'] ? $value[KHIGH] :
-                    $res[$value[KTIME]]['highest_price'];
-            $res[$value[KTIME]]['now_price'] = $value[KSTOP];
+            $res[$value[KTIME]]['highestPrice'] = $res[$value[KTIME]]['highestPrice'] ?? 0;
+            $res[$value[KTIME]]['highestPrice'] =
+                $value[KHIGH] >= $res[$value[KTIME]]['highestPrice'] ? $value[KHIGH] :
+                    $res[$value[KTIME]]['highestPrice'];
+            $res[$value[KTIME]]['nowPrice'] = $value[KSTOP];
             $avg = ($value[KLOW] + $value[KHIGH]) / 2;
             $pre_key = $key - 86400 * 7 * 1000;
             if (!empty($marketData[$pre_key])) {
                 $pre_avg = ($marketData[$pre_key][KLOW] + $marketData[$pre_key][KHIGH]) / 2;
-                $res[$value[KTIME]]['recommend_price'] = ($pre_avg + $avg) / 2;
+                $res[$value[KTIME]]['recommendPrice'] = ($pre_avg + $avg) / 2;
             } else {
-                $res[$value[KTIME]]['recommend_price'] = $avg;
+                $res[$value[KTIME]]['recommendPrice'] = $avg;
             }
         }
         //清理无效数据
@@ -554,16 +527,19 @@ function analysisMarket($marketData, $instid)
                 if ($score >= 50 || $score <= -50) {
 //                        $score = $score >= 100 ? 90 : $score;
 //                        $score = $score  <= -100 ? -90 : $score;
+                    $res[$timestamp]['timestamp'] = $timestamp;
+                    $res[$timestamp]['bar'] = $bar;
+                    $res[$timestamp]['instid'] = $instid;
                     $res[$timestamp]['score'] = $score;
-                    $res[$timestamp]['score_reason'] =
+                    $res[$timestamp]['scoreReason'] =
                         sprintf("%s,%s,%s", $ma5Flag ?? '无', $goldenCrossFlag ?? '无', $ma10Flag ?? '无');
-                    $now_price = $res[$timestamp]['now_price'];
-                    $recommend_price = $res[$timestamp]['recommend_price'];
-                    $highest_price = $res[$timestamp]['highest_price'];
+                    $nowPrice = $res[$timestamp]['nowPrice'];
+                    $recommendPrice = $res[$timestamp]['recommendPrice'];
+                    $highestPrice = $res[$timestamp]['highestPrice'];
                     $highest_percentage = $res[$timestamp]['highest_percentage'] =
-                        round($now_price / $highest_price * 100, 2);
+                        round($nowPrice / $highestPrice * 100, 2);
                     $recommend_percentage = $res[$timestamp]['recommend_percentage'] =
-                        round($now_price / $recommend_price * 100, 2);
+                        round($nowPrice / $recommendPrice * 100, 2);
                     $res[$timestamp]['buyPoint'] = round(($recommend_percentage + $highest_percentage) / 2, 2);
                 }
             }
@@ -587,12 +563,12 @@ function the_print($data)
 /**
  * 写入合约阶梯
  */
-function writeContractLadder()
+function writeContractLadder($data)
 {
     $s = fopen(__DIR__ . "/contract.md", "a");
     fwrite($s, "|OUYI|最高|中间买点|1|1|1|2|2|2|4|4|4|8|8|8|16|16|16|\n");
     fwrite($s, "|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|\n");
-    foreach ($GLOBALS['highest_price'] as $key => $value) {
+    foreach ($data as $key => $value) {
         $value = round($value, 5);
         $platform = BIMAP[$key];
         $lineStr = "|{$key}({$platform})|{$value}";
@@ -612,44 +588,59 @@ function writeContractLadder()
 /**
  * 写入文件
  */
-function writeFileSuggest()
+function writeFileSuggest(array $content)
 {
-    $s = fopen(__DIR__ . "/suggest.md", "a");
-    fwrite($s, $GLOBALS['markdown_content']);
-    fwrite($s, "\n");
-    fclose($s);
+    $content = implode("\n", $content);
+    $content = str_replace("<br>", "\n", $content);
+    if (!empty($content)) {
+        $s = fopen(__DIR__ . "/suggest.md", "a");
+        fwrite($s, $content);
+        fwrite($s, "\n");
+        fclose($s);
+    }
+
 }
 
-
-function initMessage($bar)
+function splice_table(array $content)
 {
-    $GLOBALS['is_notice'] = FALSE;
-    $GLOBALS['markdown_content'] = HISTORY ? "" : "# " . date("Y-m-d H:i:s", TIME) . " {$bar}币种购买建议\n<br>";
-    $GLOBALS['bi_suggest'] = [];
-    $GLOBALS['highest_price'] = [];
-    $GLOBALS['now_price'] = [];
-    $GLOBALS['recommend_buy_price'] = [];
-    $GLOBALS['recommend_sell_price'] = [];
-    $GLOBALS['percentage'] = [];
+    $head = "<table><tr>"
+            . "<th>名称</th>"
+            . "<th>买点</th>"
+            . "<th>分数</th>"
+            . "<th>原因</th>"
+            . "<th>价格</th>
+                </tr>";
+    $body = "";
+    foreach ($content as $key => $value) {
+        $value = preg_replace('/[\x{4e00}-\x{9fa5}]{2}:/u', "", $value);
+        $body .= "<tr>$value</tr>";
+    }
+    $end = "</table>";
+    return $head . $body . $end;
 }
+
 
 /**
  * 推送消息
  */
-function pushMessage()
+function pushMessage(array $content, $bar)
 {
     if (WEIXIN) {
-        @sendWeixin("OUYI恭喜发财", $GLOBALS['markdown_content']);
+
+        @sendWeixin("OUYI" . "的{$bar}币种购买建议", splice_table($content));
     }
     if (DINGDING) {
+        $content = implode("\n", $content);
+        $content = str_replace("<br>", "\n", $content);
+        $content = str_replace("<td>", "", $content);
+        $content = str_replace("</td>", ",", $content);
         $data = [
             "markdown" => [
-                "title" => "# " . date("Y-m-d H:i:s", TIME) . '币种购买建议',
-                "text" => $GLOBALS['markdown_content'],
+                "title" => "# OUYI" . "的{$bar}币种购买建议",
+                "text" => $content,
             ],
             "msgtype" => "markdown",
         ];
-
         $res =
             curlPost("https://oapi.dingtalk.com/robot/send?access_token=f88ab14f61965bd68ec3aa904b5f13953e8d5668c587d623d07a0f19479f98e8"
                 , $data);
@@ -659,29 +650,76 @@ function pushMessage()
 /**
  * 推送发大财的消息
  */
-function pushCommonMessage()
+function pushCommonMessage($res)
 {
-    $content = '';
+    $content = [];
     $countCycle = count(CYCLE);
-    foreach ($GLOBALS['common_suggest'] as $instid => $value) {
-        if (count($GLOBALS['common_suggest'][$instid]) > 1 &&
-            count($GLOBALS['common_suggest'][$instid]) >= $countCycle) {
+    foreach ($res as $instid => $value) {
+        $value = array_filter($value);
+        if (count($value) > 1 &&
+            count($value) >= $countCycle) {
             $score_sum = 0;
             $score_abs_sum = 0;
-            $temp = '';
+            $temp = [];
             foreach ($value as $bar => $value2) {
                 $score_sum += $value2['score'];
-                $score_sum += abs($value2['score']);
-                $temp .= implode("-", $value2) . "<br>";
+                $score_abs_sum += abs($value2['score']);
+                $temp[] = splice_content($value2);
             }
             if ($score_sum === $score_abs_sum) {
-                $content .= $temp;
+                foreach ($temp as $value2) {
+                    $content[] = $value2;
+                }
             }
         }
     }
     if (WEIXIN && !empty($content)) {
-        @sendWeixin("OUYI恭喜发大财", $content);
+        @sendWeixin("OUYI恭喜发大财", splice_table($content));
     }
+}
+
+/**
+ * 拼接内容
+ *
+ * @param $data
+ *
+ * @return string
+ */
+function splice_content($data)
+{
+    $content = '';
+    if (!empty($data)) {
+        if (HISTORY) {
+            foreach ($data as $time => $value) {
+                $date = date("Y-m-d", $value['timestamp'] / 1000);
+                $content .= "- 日期:{$date},"
+                            . "名称:{$value['instid']}%,"
+                            . "买点:{$value['buyPoint']}%,"
+                            . "分数:{$value['score']},"
+                            . "原因:{$value['scoreReason']},"
+                            . "价格:{$value['nowPrice']},<br>";
+            }
+        } else {
+            $time = $data['timestamp'];
+            switch (strtoupper($data['bar'])) {
+                case '1W':
+                    $timestamp_end = $time + 60 * 60 * 24 * 7 * 1000;
+                    break;
+                case '1D':
+                    $timestamp_end = $time + 60 * 60 * 24 * 1 * 1000;
+                    break;
+                case '1H':
+                    $timestamp_end = $time + 60 * 60 * 1000;
+                    break;
+            }
+            $content .= "- <td>名称:{$data['instid']}</td>"
+                        . "<td>买点:{$data['buyPoint']}%</td>"
+                        . "<td>分数:{$data['score']}</td>"
+                        . "<td>原因:{$data['scoreReason']}</td>"
+                        . "<td>价格:{$data['nowPrice']}</td>";
+        }
+    }
+    return $content;
 }
 
 
@@ -695,35 +733,43 @@ function pushCommonMessage()
  */
 function main_handler($event, $context)
 {
-
     $bars = CYCLE;
     $instids = BIMAP;
     if (!empty(COMPRESS)) {
         $instids = array_chunk(BIMAP, 5, TRUE);
         $instids = $instids[floor(date("i", TIME) / 10)];
     }
+    $res = [];
     foreach ($bars as $bar) {
         echo "$bar-success\n";
-        initMessage($bar);
+        $content = ["OUYI" . "的{$bar}币种购买建议"];
         foreach ($instids as $instid => $platform) {
             echo "$instid-$bar-success\n";
-            checkDateOpportunity(TIME . '000', $bar, $instid);
+            if (empty($res[$instid])) {
+                $res[$instid] = [];
+            }
+            $res[$instid][$bar] = checkDateOpportunity(TIME . '000', $bar, $instid);
+            $content[$instid] = splice_content($res[$instid][$bar]);
             usleep(300000);
             if (!empty(COMPRESS)) {
                 usleep(300000);
             }
         }
-        if (!empty($GLOBALS['is_notice'])) {
-            pushMessage();
+        if (!empty($content)) {
+            $content = array_filter($content);
+            if (empty(HISTORY)) {
+                pushMessage($content, $bar);
+            }
             if (!empty(MAIN)) {
-//                writeContractLadder();
-                writeFileSuggest();
+                writeFileSuggest($content);
             }
         } else {
             echo "没有值得推送的内容\n";
         }
     }
-    pushCommonMessage();
+    if (empty(HISTORY)) {
+        pushCommonMessage($res);
+    }
     return responce("执行完毕");
 }
 
