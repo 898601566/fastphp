@@ -791,12 +791,14 @@ class Bi extends Controller
                 unset($wait_sell[$pre_key]);
                 $pre_value = 0;
             }
-            if (!empty($wait_sell[$pre_key]) &&
-                $wait_sell[$pre_key]['price'] * 1.1 >= $wait_sell[$key]['price']) {
-                $wait_sell[$key]['quoteQty'] += $wait_sell[$pre_key]['quoteQty'];
-                unset($wait_sell[$pre_key]);
-            } elseif ($wait_sell[$key]['quoteQty'] <= 100) {
-                $pre_value += $wait_sell[$key]['quoteQty'];
+            if ($wait_sell[$key]['quoteQty'] <= 300) {
+                if (!empty($wait_sell[$pre_key]) &&
+                    $wait_sell[$pre_key]['price'] * 1.1 >= $wait_sell[$key]['price']) {
+                    $wait_sell[$key]['quoteQty'] += $wait_sell[$pre_key]['quoteQty'];
+                    unset($wait_sell[$pre_key]);
+                } elseif ($wait_sell[$key]['quoteQty'] <= 100) {
+                    $pre_value += $wait_sell[$key]['quoteQty'];
+                }
             }
             $pre_key = $key;
         }
