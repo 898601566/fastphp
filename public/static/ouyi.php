@@ -19,6 +19,7 @@ define("EMAIL", TRUE);
 define("CYCLE", [
     '1W',
     '1D',
+    '1H',
 ]);
 define("TIME", time());
 define("KTIME", 0);
@@ -27,43 +28,43 @@ define("KHIGH", 2);
 define("KLOW", 3);
 define("KSTOP", 4);
 define("BIMAP", [
-    '1INCH-USDT' => 'Ouyi',
-    'ADA-USDT' => 'Common',
-    'ALGO-USDT' => 'Ouyi',
-    'ATOM-USDT' => 'Ouyi',
-    'BCH-USDT' => 'Common',
-    'BSV-USDT' => 'Ouyi',
-    'BTC-USDT' => 'Common',
-    'BTT-USDT' => 'Ouyi',
-    'CRV-USDT' => 'Ouyi',
-    'DASH-USDT' => 'Ouyi',
-    'DOGE-USDT' => 'Common',
-    'DOT-USDT' => 'Common',
-    'EOS-USDT' => 'Common',
-    'EGLD-USDT' => 'Binance',
-    'ETC-USDT' => 'Common',
-    'ETH-USDT' => 'Common',
-    'FIL-USDT' => 'Binance',
-    'GRT-USDT' => 'Ouyi',
-    'IOST-USDT' => 'Ouyi',
-    'IOTA-USDT' => 'Ouyi',
-    'KNC-USDT' => 'Ouyi',
-    'KSM-USDT' => 'Ouyi',
-    'LINK-USDT' => 'Common',
-    'LTC-USDT' => 'Common',
-    'ONT-USDT' => 'Ouyi',
-    'OKB-USDT' => 'Ouyi',
-    'QTUM-USDT' => 'Ouyi',
-    'SUSHI-USDT' => 'Ouyi',
-    'THETA-USDT' => 'Common',
-    'TRX-USDT' => 'Ouyi',
-    'UNI-USDT' => 'Common',
-    'XLM-USDT' => 'Common',
-    'XMR-USDT' => 'Ouyi',
-    'XRP-USDT' => 'Common',
-    'XTZ-USDT' => 'Ouyi',
-    'YFII-USDT' => 'Ouyi',
-    'YFI-USDT' => 'Ouyi',
+//    '1INCH-USDT' => 'Ouyi',
+//    'ADA-USDT' => 'Common',
+//    'ALGO-USDT' => 'Ouyi',
+//    'ATOM-USDT' => 'Ouyi',
+//    'BCH-USDT' => 'Common',
+//    'BSV-USDT' => 'Ouyi',
+'BTC-USDT' => 'Common',
+//    'BTT-USDT' => 'Ouyi',
+//    'CRV-USDT' => 'Ouyi',
+//    'DASH-USDT' => 'Ouyi',
+//    'DOGE-USDT' => 'Common',
+//    'DOT-USDT' => 'Common',
+//    'EOS-USDT' => 'Common',
+//    'EGLD-USDT' => 'Binance',
+//    'ETC-USDT' => 'Common',
+//    'ETH-USDT' => 'Common',
+//    'FIL-USDT' => 'Binance',
+//    'GRT-USDT' => 'Ouyi',
+//    'IOST-USDT' => 'Ouyi',
+//    'IOTA-USDT' => 'Ouyi',
+//    'KNC-USDT' => 'Ouyi',
+//    'KSM-USDT' => 'Ouyi',
+//    'LINK-USDT' => 'Common',
+//    'LTC-USDT' => 'Common',
+//    'ONT-USDT' => 'Ouyi',
+//    'OKB-USDT' => 'Ouyi',
+//    'QTUM-USDT' => 'Ouyi',
+//    'SUSHI-USDT' => 'Ouyi',
+//    'THETA-USDT' => 'Common',
+//    'TRX-USDT' => 'Ouyi',
+//    'UNI-USDT' => 'Common',
+//    'XLM-USDT' => 'Common',
+//    'XMR-USDT' => 'Ouyi',
+//    'XRP-USDT' => 'Common',
+//    'XTZ-USDT' => 'Ouyi',
+//    'YFII-USDT' => 'Ouyi',
+//    'YFI-USDT' => 'Ouyi',
 ]);
 
 /**
@@ -391,7 +392,10 @@ function analysisMarket($marketData, $instid, $bar)
         }
 
         //计算$instid的最终走向
+        //上一个时间戳
         $pre_timestamp = '';
+        //上上一个时间戳
+        $pre_timestamp2 = '';
 
         //按日期升序,日期新的放后面,因为要用到前面的值
         ksort($ma10, TRUE);
@@ -449,6 +453,8 @@ function analysisMarket($marketData, $instid, $bar)
                         $ma5Flag = $ma5Flag ?? "五日平均线快速下跌0.11";
                         break;
                 }
+
+
                 //十日平均线
                 switch (TRUE) {
                     case $ma10[$timestamp] > $ma10[$pre_timestamp] + $minDifference * 10:
@@ -522,9 +528,34 @@ function analysisMarket($marketData, $instid, $bar)
                     $goldenCrossFlag = $goldenCrossFlag ?? "五日平均线接近下穿十日平均线黄金交叉0.83";
                 }
 
+                if (!empty($pre_timestamp2)) {
+                    switch (TRUE) {
+                        case $ma5[$pre_timestamp2] > $ma5[$pre_timestamp] && $ma5[$timestamp] > $ma5[$pre_timestamp2]:
+                            $score += $ma5Flag !== NULL ? 0 : 0.84;
+                            $ma5Flag .= $ma5Flag ?? "五日平均线转折向上0.84";
+                            break;
+                        case $ma5[$pre_timestamp2] < $ma5[$pre_timestamp] && $ma5[$timestamp] < $ma5[$pre_timestamp]:
+                            $score -= $ma5Flag !== NULL ? 0 : 0.84;
+                            $ma5Flag .= $ma5Flag ?? "五日平均线转折向下0.84";
+                            break;
+                    }
+                    switch (TRUE) {
+                        case $ma10[$pre_timestamp2] > $ma10[$pre_timestamp] &&
+                             $ma10[$timestamp] > $ma10[$pre_timestamp2]:
+                            $score += $ma10Flag !== NULL ? 0 : 0.84;
+                            $ma10Flag .= $ma10Flag ?? "十日平均线转折向上0.84";
+                            break;
+                        case $ma10[$pre_timestamp2] < $ma10[$pre_timestamp] &&
+                             $ma10[$timestamp] < $ma10[$pre_timestamp]:
+                            $score += $ma10Flag !== NULL ? 0 : 0.84;
+                            $ma10Flag .= $ma10Flag ?? "十日平均线转折向下0.84";
+                            break;
+                    }
+                }
+
                 $score *= 100;
 
-                if ($score >= 50 || $score <= -50) {
+                if ($score >= 100 || $score <= -100) {
 //                        $score = $score >= 100 ? 90 : $score;
 //                        $score = $score  <= -100 ? -90 : $score;
                     $res[$timestamp]['timestamp'] = $timestamp;
@@ -543,6 +574,7 @@ function analysisMarket($marketData, $instid, $bar)
                     $res[$timestamp]['buyPoint'] = round(($recommend_percentage + $highest_percentage) / 2, 2);
                 }
             }
+            $pre_timestamp2 = $pre_timestamp;
             $pre_timestamp = $timestamp;
         }
     }
@@ -592,6 +624,8 @@ function writeFileSuggest(array $content)
 {
     $content = implode("\n", $content);
     $content = str_replace("<br>", "\n", $content);
+    $content = str_replace("<td>", "", $content);
+    $content = str_replace("</td>", ",", $content);
     if (!empty($content)) {
         $s = fopen(__DIR__ . "/suggest.md", "a");
         fwrite($s, $content);
@@ -691,7 +725,7 @@ function splice_content($data)
     if (!empty($data)) {
         if (HISTORY) {
             foreach ($data as $time => $value) {
-                $date = date("Y-m-d", $value['timestamp'] / 1000);
+                $date = date("Y-m-d H:i:s", $value['timestamp'] / 1000);
                 $content .= "- 日期:{$date},"
                             . "名称:{$value['instid']}%,"
                             . "买点:{$value['buyPoint']}%,"
@@ -755,13 +789,18 @@ function main_handler($event, $context)
                 usleep(300000);
             }
         }
-        if (!empty($content)) {
+        //$content里默认有一个标题,大于一才是有真实数据
+        if (!empty($content) ) {
             $content = array_filter($content);
-            if (empty(HISTORY)) {
-                pushMessage($content, $bar);
-            }
-            if (!empty(MAIN)) {
-                writeFileSuggest($content);
+            if (!empty(count($content) > 1)) {
+                if (empty(HISTORY)) {
+                    pushMessage($content, $bar);
+                }
+                if (!empty(MAIN)) {
+                    writeFileSuggest($content);
+                }
+            } else {
+                echo "没有值得推送的内容\n";
             }
         } else {
             echo "没有值得推送的内容\n";
