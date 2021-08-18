@@ -6,20 +6,24 @@ ini_set('date.timezone', 'Asia/Shanghai');
 define("COMPRESS", FALSE);
 //是否运行MAIN函数
 define("MAIN", TRUE);
-define("DATA_URL", "https://www.ouyi.run/priapi/v5/market/candles");
+define("OUYI_URL", "https://www.ouyi.run/priapi/v5/market/candles");
+define("BINANCE_URL", "https://api.yshyqxx.com/api/v1/klines");
+define("BINANCE", "BINANCE");
+define("OUYI", "OUYI");
+define("PLATFORM", BINANCE);
 //查询条数
 define("LIMIT", "64");
 //精度
 define("SIZE", "200");
 //查询历史
-define("HISTORY", FALSE);
+define("HISTORY", TRUE);
 define("WEIXIN", TRUE);
 define("DINGDING", TRUE);
 define("EMAIL", TRUE);
 define("CYCLE", [
     '1W',
     '1D',
-    '1H',
+//    '1H',
 ]);
 define("TIME", time());
 define("KTIME", 0);
@@ -34,11 +38,12 @@ define("BIMAP", [
 //    'ATOM-USDT' => 'Ouyi',
 //    'BCH-USDT' => 'Common',
 //    'BSV-USDT' => 'Ouyi',
-'BTC-USDT' => 'Common',
+//'BTC-USDT' => 'Common',
 //    'BTT-USDT' => 'Ouyi',
 //    'CRV-USDT' => 'Ouyi',
 //    'DASH-USDT' => 'Ouyi',
-//    'DOGE-USDT' => 'Common',
+'DENT-USDT' => 'Binance',
+//'DOGE-USDT' => 'Common',
 //    'DOT-USDT' => 'Common',
 //    'EOS-USDT' => 'Common',
 //    'EGLD-USDT' => 'Binance',
@@ -198,12 +203,37 @@ function sdump(...$param)
  *
  * @return mixed|void
  */
-function get_data($data)
+function get_ouyi_data($data)
 {
-    $search_res = curlGet(DATA_URL, $data);
+    $search_res = curlGet(OUYI_URL, $data);
     if (!empty($search_res)) {
         $search_res = json_decode($search_res, 1);
         if (isset($search_res['code']) && $search_res['code'] == 0) {
+            return $search_res['data'];
+        } else {
+            echo "<pre>";
+            var_dump($data);
+            var_dump($search_res);
+        }
+    } else {
+        var_dump($data);
+        echo "获取失败\n";
+    }
+}
+
+/**
+ * 获取数据
+ *
+ * @param $data
+ *
+ * @return mixed|void
+ */
+function get_binance_data($data)
+{
+    $search_res = curlGet(BINANCE_URL, $data);
+    if (!empty($search_res)) {
+        $search_res = json_decode($search_res, 1);
+        if ($search_res) {
             return $search_res;
         } else {
             echo "<pre>";
@@ -272,12 +302,27 @@ function week($timestamp, $ret_date = 1)
  */
 function checkDateOpportunity($timestamp, $bar, $instid)
 {
-    $search_res = get_data([
-        'instId' => $instid,
-        'limit' => LIMIT,
-        'bar' => $bar,
-        't' => $timestamp,
-    ]);
+    switch (PLATFORM) {
+        case OUYI:
+            $search_res = get_ouyi_data([
+                'instId' => $instid,
+                'limit' => LIMIT,
+                'bar' => $bar,
+                't' => $timestamp,
+            ]);
+            break;
+        case BINANCE:
+            $instid = str_replace("-", "", $instid);
+            $search_res = get_binance_data([
+                'symbol' => $instid,
+                'limit' => LIMIT,
+                'interval' => strtolower($bar),
+            ]);
+            break;
+        default:
+            break;
+    }
+
 
     switch (strtoupper($bar)) {
         case '1W':
@@ -292,8 +337,8 @@ function checkDateOpportunity($timestamp, $bar, $instid)
     }
     $timestamp_week .= '000';
     //返回结果按日期倒序,前面的数据是日期较新
-    if (!empty($search_res['data'])) {
-        $search_res = $search_res['data'];
+    if (!empty($search_res)) {
+        $search_res = $search_res;
         //要按日期倒序,日期较新的放前面
         array_multisort(array_column($search_res, 0), SORT_DESC, SORT_NUMERIC, $search_res);
         foreach ($search_res as $key => $value) {
@@ -501,61 +546,57 @@ function analysisMarket($marketData, $instid, $bar)
                 //五日和十日
                 if ($ma5[$pre_timestamp] < $ma10[$pre_timestamp]
                     && $ma10[$timestamp] < $ma5[$timestamp]) {
-                    //五日平均线上穿十日平均线黄金交叉
-                    $score += $goldenCrossFlag !== NULL ? 0 : 0.93;
-                    $goldenCrossFlag = $goldenCrossFlag ?? "五日平均线上穿十日平均线黄金交叉0.93";
+                    $score += $goldenCrossFlag !== NULL ? 0 : 2;
+                    $goldenCrossFlag = $goldenCrossFlag ?? "五日平均线上穿十日平均线黄金交叉2";
                 }
 
                 if ($ma5[$pre_timestamp] > $ma10[$pre_timestamp]
                     && $ma10[$timestamp] > $ma5[$timestamp]) {
-                    //五日平均线下穿十日平均线黄金交叉
-                    $score -= $goldenCrossFlag !== NULL ? 0 : 0.93;
-                    $goldenCrossFlag = $goldenCrossFlag ?? "五日平均线下穿十日平均线黄金交叉0.93";
+                    $score -= $goldenCrossFlag !== NULL ? 0 : 2;
+                    $goldenCrossFlag = $goldenCrossFlag ?? "五日平均线下穿十日平均线死亡交叉2";
                 }
                 if ($ma5[$pre_timestamp] < $ma10[$pre_timestamp]
                     && $ma5[$timestamp] > $ma5[$pre_timestamp]
                     && $ma5[$timestamp] > $ma10[$timestamp] - $minDifference * 5) {
-                    //五日平均线接近上穿十日平均线黄金交叉
-                    $score += $goldenCrossFlag !== NULL ? 0 : 0.83;
-                    $goldenCrossFlag = $goldenCrossFlag ?? "五日平均线接近上穿十日平均线黄金交叉0.83";
+                    $score += $goldenCrossFlag !== NULL ? 0 : 2;
+                    $goldenCrossFlag = $goldenCrossFlag ?? "五日平均线接近上穿十日平均线黄金交叉2";
                 }
 
                 if ($ma5[$pre_timestamp] > $ma10[$pre_timestamp]
                     && $ma5[$timestamp] < $ma5[$pre_timestamp]
                     && $ma5[$timestamp] < $ma10[$timestamp] + $minDifference * 5) {
-                    //五日平均线接近下穿十日平均线黄金交叉
-                    $score -= $goldenCrossFlag !== NULL ? 0 : 0.83;
-                    $goldenCrossFlag = $goldenCrossFlag ?? "五日平均线接近下穿十日平均线黄金交叉0.83";
+                    $score -= $goldenCrossFlag !== NULL ? 0 : 2;
+                    $goldenCrossFlag = $goldenCrossFlag ?? "五日平均线接近下穿十日平均线死亡交叉2";
                 }
 
                 if (!empty($pre_timestamp2)) {
                     switch (TRUE) {
                         case $ma5[$pre_timestamp2] > $ma5[$pre_timestamp] && $ma5[$timestamp] > $ma5[$pre_timestamp2]:
-                            $score += $ma5Flag !== NULL ? 0 : 0.84;
-                            $ma5Flag .= $ma5Flag ?? "五日平均线转折向上0.84";
+                            $score += 1.5;
+                            $ma5Flag .= ",五日平均线转折向上1.5";
                             break;
                         case $ma5[$pre_timestamp2] < $ma5[$pre_timestamp] && $ma5[$timestamp] < $ma5[$pre_timestamp]:
-                            $score -= $ma5Flag !== NULL ? 0 : 0.84;
-                            $ma5Flag .= $ma5Flag ?? "五日平均线转折向下0.84";
+                            $score -= 1.5;
+                            $ma5Flag .= ",五日平均线转折向下1.5";
                             break;
                     }
                     switch (TRUE) {
                         case $ma10[$pre_timestamp2] > $ma10[$pre_timestamp] &&
                              $ma10[$timestamp] > $ma10[$pre_timestamp2]:
-                            $score += $ma10Flag !== NULL ? 0 : 0.84;
-                            $ma10Flag .= $ma10Flag ?? "十日平均线转折向上0.84";
+                            $score += 1.5;
+                            $ma10Flag .= ",十日平均线转折向上1.5";
                             break;
                         case $ma10[$pre_timestamp2] < $ma10[$pre_timestamp] &&
                              $ma10[$timestamp] < $ma10[$pre_timestamp]:
-                            $score += $ma10Flag !== NULL ? 0 : 0.84;
-                            $ma10Flag .= $ma10Flag ?? "十日平均线转折向下0.84";
+                            $score -= 1.5;
+                            $ma10Flag .= ",十日平均线转折向下1.5";
                             break;
                     }
                 }
 
                 $score *= 100;
 
-                if ($score >= 100 || $score <= -100) {
+                if (abs($score) >= 90) {
 //                        $score = $score >= 100 ? 90 : $score;
 //                        $score = $score  <= -100 ? -90 : $score;
                     $res[$timestamp]['timestamp'] = $timestamp;
@@ -657,11 +698,11 @@ function splice_table(array $content)
 /**
  * 推送消息
  */
-function pushMessage(array $content, $bar)
+function pushMessage(array $content)
 {
     if (WEIXIN) {
 
-        @sendWeixin("OUYI" . "的{$bar}币种购买建议", splice_table($content));
+        @sendWeixin("OUYI" . "币种购买建议", splice_table($content));
     }
     if (DINGDING) {
         $content = implode("\n", $content);
@@ -670,7 +711,7 @@ function pushMessage(array $content, $bar)
         $content = str_replace("</td>", ",", $content);
         $data = [
             "markdown" => [
-                "title" => "# OUYI" . "的{$bar}币种购买建议",
+                "title" => "# OUYI" . "币种购买建议",
                 "text" => $content,
             ],
             "msgtype" => "markdown",
@@ -727,7 +768,7 @@ function splice_content($data)
             foreach ($data as $time => $value) {
                 $date = date("Y-m-d H:i:s", $value['timestamp'] / 1000);
                 $content .= "- 日期:{$date},"
-                            . "名称:{$value['instid']}%,"
+                            . "名称:{$value['instid']}-{$value['bar']}%,"
                             . "买点:{$value['buyPoint']}%,"
                             . "分数:{$value['score']},"
                             . "原因:{$value['scoreReason']},"
@@ -746,7 +787,7 @@ function splice_content($data)
                     $timestamp_end = $time + 60 * 60 * 1000;
                     break;
             }
-            $content .= "- <td>名称:{$data['instid']}</td>"
+            $content .= "- <td>名称:{$data['instid']}-{$data['bar']}</td>"
                         . "<td>买点:{$data['buyPoint']}%</td>"
                         . "<td>分数:{$data['score']}</td>"
                         . "<td>原因:{$data['scoreReason']}</td>"
@@ -769,6 +810,7 @@ function main_handler($event, $context)
 {
     $bars = CYCLE;
     $instids = BIMAP;
+    $contentArr = [];
     if (!empty(COMPRESS)) {
         $instids = array_chunk(BIMAP, 5, TRUE);
         $instids = $instids[floor(date("i", TIME) / 10)];
@@ -776,35 +818,43 @@ function main_handler($event, $context)
     $res = [];
     foreach ($bars as $bar) {
         echo "$bar-success\n";
-        $content = ["OUYI" . "的{$bar}币种购买建议"];
+        $content[$bar] = ["OUYI" . "的{$bar}币种购买建议"];
         foreach ($instids as $instid => $platform) {
             echo "$instid-$bar-success\n";
             if (empty($res[$instid])) {
                 $res[$instid] = [];
             }
             $res[$instid][$bar] = checkDateOpportunity(TIME . '000', $bar, $instid);
-            $content[$instid] = splice_content($res[$instid][$bar]);
+            $content[$bar][$instid] = splice_content($res[$instid][$bar]);
             usleep(300000);
             if (!empty(COMPRESS)) {
                 usleep(300000);
             }
         }
-        //$content里默认有一个标题,大于一才是有真实数据
-        if (!empty($content) ) {
-            $content = array_filter($content);
-            if (!empty(count($content) > 1)) {
-                if (empty(HISTORY)) {
-                    pushMessage($content, $bar);
+    }
+    //$content里默认有一个标题,大于一才是有真实数据
+    if (!empty($content)) {
+        $contentArr = [];
+        foreach ($content as $bar => $value) {
+            $value = array_filter($value);
+            if (count($value) > 1) {
+                foreach ($value as $key => $value2) {
+                    $contentArr[] = $value2;
                 }
-                if (!empty(MAIN)) {
-                    writeFileSuggest($content);
-                }
-            } else {
-                echo "没有值得推送的内容\n";
+            }
+        }
+        if (!empty($contentArr)) {
+            if (empty(HISTORY)) {
+                pushMessage($contentArr);
+            }
+            if (!empty(MAIN)) {
+                writeFileSuggest($contentArr);
             }
         } else {
             echo "没有值得推送的内容\n";
         }
+    } else {
+        echo "没有值得推送的内容\n";
     }
     if (empty(HISTORY)) {
         pushCommonMessage($res);
