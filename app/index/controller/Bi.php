@@ -402,7 +402,6 @@ class Bi extends Controller
 
                     }
                 }
-
                 $pre_timestamp = $timestamp;
             }
         }
