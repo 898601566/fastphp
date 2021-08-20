@@ -10,16 +10,17 @@ define("OUYI_URL", "https://www.ouyi.run/priapi/v5/market/candles");
 define("BINANCE_URL", "https://api.yshyqxx.com/api/v1/klines");
 define("BINANCE", "BINANCE");
 define("OUYI", "OUYI");
-define("PLATFORM", BINANCE);
+define("PLATFORM", OUYI);
 define("MA", "Moving Average");
 define("EMA", "Exponential Moving Average");
 define("NORM", MA);
 //查询条数
-define("LIMIT", "64");
+define("LIMIT", "128");
 //精度
 define("SIZE", "200");
 //查询历史
-define("HISTORY", TRUE);
+define("HISTORY", FALSE);
+define("LADDER", FALSE);
 define("WEIXIN", TRUE);
 define("DINGDING", TRUE);
 define("EMAIL", TRUE);
@@ -35,44 +36,44 @@ define("KHIGH", 2);
 define("KLOW", 3);
 define("KSTOP", 4);
 define("BIMAP", [
-//    '1INCH-USDT' => 'Ouyi',
-//    'ADA-USDT' => 'Common',
-//    'ALGO-USDT' => 'Ouyi',
-//    'ATOM-USDT' => 'Ouyi',
-//    'BCH-USDT' => 'Common',
-//    'BSV-USDT' => 'Ouyi',
-//'BTC-USDT' => 'Common',
-//    'BTT-USDT' => 'Ouyi',
-//    'CRV-USDT' => 'Ouyi',
-//    'DASH-USDT' => 'Ouyi',
-//    'DENT-USDT' => 'Binance',
-//    'DOGE-USDT' => 'Common',
-//    'DOT-USDT' => 'Common',
+    '1INCH-USDT' => 'Ouyi',
+    'ADA-USDT' => 'Common',
+    'ALGO-USDT' => 'Ouyi',
+    'ATOM-USDT' => 'Ouyi',
+    'BCH-USDT' => 'Common',
+    'BSV-USDT' => 'Ouyi',
+    'BTC-USDT' => 'Common',
+    'BTT-USDT' => 'Ouyi',
+    'CRV-USDT' => 'Ouyi',
+    'DASH-USDT' => 'Ouyi',
+    'DENT-USDT' => 'Binance',
+    'DOGE-USDT' => 'Common',
+    'DOT-USDT' => 'Common',
     'EOS-USDT' => 'Common',
-//    'EGLD-USDT' => 'Binance',
-//    'ETC-USDT' => 'Common',
-//    'ETH-USDT' => 'Common',
-//    'FIL-USDT' => 'Binance',
-//    'GRT-USDT' => 'Ouyi',
-//    'IOST-USDT' => 'Ouyi',
-//    'IOTA-USDT' => 'Ouyi',
-//    'KNC-USDT' => 'Ouyi',
-//    'KSM-USDT' => 'Ouyi',
-//    'LINK-USDT' => 'Common',
-//    'LTC-USDT' => 'Common',
-//    'ONT-USDT' => 'Ouyi',
-//    'OKB-USDT' => 'Ouyi',
-//    'QTUM-USDT' => 'Ouyi',
-//    'SUSHI-USDT' => 'Ouyi',
-//    'THETA-USDT' => 'Common',
-//    'TRX-USDT' => 'Ouyi',
-//    'UNI-USDT' => 'Common',
-//    'XLM-USDT' => 'Common',
-//    'XMR-USDT' => 'Ouyi',
-//    'XRP-USDT' => 'Common',
-//    'XTZ-USDT' => 'Ouyi',
-//    'YFII-USDT' => 'Ouyi',
-//    'YFI-USDT' => 'Ouyi',
+    'EGLD-USDT' => 'Binance',
+    'ETC-USDT' => 'Common',
+    'ETH-USDT' => 'Common',
+    'FIL-USDT' => 'Binance',
+    'GRT-USDT' => 'Ouyi',
+    'IOST-USDT' => 'Ouyi',
+    'IOTA-USDT' => 'Ouyi',
+    'KNC-USDT' => 'Ouyi',
+    'KSM-USDT' => 'Ouyi',
+    'LINK-USDT' => 'Common',
+    'LTC-USDT' => 'Common',
+    'ONT-USDT' => 'Ouyi',
+    'OKB-USDT' => 'Ouyi',
+    'QTUM-USDT' => 'Ouyi',
+    'SUSHI-USDT' => 'Ouyi',
+    'THETA-USDT' => 'Common',
+    'TRX-USDT' => 'Ouyi',
+    'UNI-USDT' => 'Common',
+    'XLM-USDT' => 'Common',
+    'XMR-USDT' => 'Ouyi',
+    'XRP-USDT' => 'Common',
+    'XTZ-USDT' => 'Ouyi',
+    'YFII-USDT' => 'Ouyi',
+    'YFI-USDT' => 'Ouyi',
 ]);
 
 /**
@@ -236,12 +237,13 @@ function get_binance_data($data)
     $search_res = curlGet(BINANCE_URL, $data);
     if (!empty($search_res)) {
         $search_res = json_decode($search_res, 1);
-        if ($search_res) {
+        if ($search_res && empty($search_res['code'])) {
             return $search_res;
         } else {
             echo "<pre>";
             var_dump($data);
             var_dump($search_res);
+            return [];
         }
     } else {
         var_dump($data);
@@ -305,6 +307,7 @@ function week($timestamp, $ret_date = 1)
  */
 function filterData($timestamp, $bar, $instid)
 {
+    $temp_instid = str_replace("-", "", $instid);
     switch (PLATFORM) {
         case OUYI:
             $search_res = get_ouyi_data([
@@ -313,14 +316,28 @@ function filterData($timestamp, $bar, $instid)
                 'bar' => $bar,
                 't' => $timestamp,
             ]);
+            if (!empty($search_res)) {
+                $search_res = get_binance_data([
+                    'symbol' => $temp_instid,
+                    'limit' => LIMIT,
+                    'interval' => strtolower($bar),
+                ]);
+            }
             break;
         case BINANCE:
-            $instid = str_replace("-", "", $instid);
             $search_res = get_binance_data([
-                'symbol' => $instid,
+                'symbol' => $temp_instid,
                 'limit' => LIMIT,
                 'interval' => strtolower($bar),
             ]);
+            if (!empty($search_res)) {
+                $search_res = get_ouyi_data([
+                    'instId' => $instid,
+                    'limit' => LIMIT,
+                    'bar' => $bar,
+                    't' => $timestamp,
+                ]);
+            }
             break;
         default:
             break;
@@ -394,10 +411,7 @@ function analysisMarket($marketData, $instid, $bar)
                 }
             }
             //写入价格数据
-            $res[$value[KTIME]]['highestPrice'] = $res[$value[KTIME]]['highestPrice'] ?? 0;
-            $res[$value[KTIME]]['highestPrice'] =
-                $value[KSTOP] >= $res[$value[KTIME]]['highestPrice'] ? $value[KSTOP] :
-                    $res[$value[KTIME]]['highestPrice'];
+            $res[$value[KTIME]]['highestPrice'] = $value[KHIGH];
             $res[$value[KTIME]]['nowPrice'] = $value[KSTOP];
             $avg = ($value[KLOW] + $value[KSTOP]) / 2;
             $pre_key = $key - 86400 * 7 * 1000;
@@ -566,14 +580,14 @@ function analysisMarket($marketData, $instid, $bar)
                 }
                 if ($ma5[$pre_timestamp] < $ma10[$pre_timestamp]
                     && $ma5[$timestamp] > $ma5[$pre_timestamp]
-                    && $ma5[$timestamp] > $ma10[$timestamp] - $minDifference * 5) {
+                    && $ma5[$timestamp] > $ma10[$timestamp] - $minDifference) {
                     $score += $goldenCrossFlag !== NULL ? 0 : 3;
                     $goldenCrossFlag = $goldenCrossFlag ?? "五日均线接近上穿十日均线黄金交叉3";
                 }
 
                 if ($ma5[$pre_timestamp] > $ma10[$pre_timestamp]
                     && $ma5[$timestamp] < $ma5[$pre_timestamp]
-                    && $ma5[$timestamp] < $ma10[$timestamp] + $minDifference * 5) {
+                    && $ma5[$timestamp] < $ma10[$timestamp] + $minDifference) {
                     $score -= $goldenCrossFlag !== NULL ? 0 : 3;
                     $goldenCrossFlag = $goldenCrossFlag ?? "五日均线接近下穿十日均线死亡交叉3";
                 }
@@ -595,7 +609,7 @@ function analysisMarket($marketData, $instid, $bar)
 
                 if (!empty($pre_timestamp2)) {
                     switch (TRUE) {
-                        case $ma5[$pre_timestamp2] > $ma5[$pre_timestamp] && $ma5[$timestamp] > $ma5[$pre_timestamp2]:
+                        case $ma5[$pre_timestamp2] > $ma5[$pre_timestamp] && $ma5[$timestamp] > $ma5[$pre_timestamp]:
                             $score += 1.5;
                             $ma5Flag .= ",五日均线转折向上1.5";
                             break;
@@ -635,6 +649,7 @@ function analysisMarket($marketData, $instid, $bar)
 //                    exit;
 //                }
 
+
                 if (abs($score) >= 120) {
 //                        $score = $score >= 100 ? 90 : $score;
 //                        $score = $score  <= -100 ? -90 : $score;
@@ -646,7 +661,7 @@ function analysisMarket($marketData, $instid, $bar)
                         sprintf("%s,%s,%s", $ma5Flag ?? '无', $goldenCrossFlag ?? '无', $ma10Flag ?? '无');
                     $nowPrice = $res[$timestamp]['nowPrice'];
                     $recommendPrice = $res[$timestamp]['recommendPrice'];
-                    $highestPrice = $res[$timestamp]['highestPrice'];
+                    $highestPrice = max(array_column($res, 'highestPrice'));
                     $highest_percentage = $res[$timestamp]['highest_percentage'] =
                         round($nowPrice / $highestPrice * 100, 2);
                     $recommend_percentage = $res[$timestamp]['recommend_percentage'] =
@@ -661,7 +676,7 @@ function analysisMarket($marketData, $instid, $bar)
     }
     //过滤掉没有分数的数据
     foreach ($res as $timestamp => $value) {
-        if (empty($value['score'])) {
+        if (empty($value['score']) && FALSE == LADDER) {
             unset($res[$timestamp]);
         }
     }
@@ -679,15 +694,14 @@ function the_print($data)
 function writeContractLadder($data)
 {
     $s = fopen(__DIR__ . "/contract.md", "a");
-    fwrite($s, "|OUYI|最高|中间买点|1|1|1|2|2|2|4|4|4|8|8|8|16|16|16|\n");
+    fwrite($s, "|BI|最高|1|1|1|2|2|2|4|4|4|8|8|8|16|16|16||\n");
     fwrite($s, "|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|\n");
     foreach ($data as $key => $value) {
         $value = round($value, 5);
         $platform = BIMAP[$key];
         $lineStr = "|{$key}({$platform})|{$value}";
-        $value *= 0.5;
-        $lineStr .= "|" . round($value, 5);
-        for ($i = 0; $i < 4; $i++) {
+        $value *= 0.618;
+        for ($i = 0; $i < 5; $i++) {
             $lineStr .= "|" . round($value * 0.9, 5);
             $lineStr .= "|" . round($value * 0.8, 5);
             $lineStr .= "|" . round($value *= 0.7, 5);
@@ -855,6 +869,7 @@ function main_handler($event, $context)
         $instids = array_chunk(BIMAP, 5, TRUE);
         $instids = $instids[floor(date("i", TIME) / 10)];
     }
+    $highestPrice = [];
     $res = [];
     foreach ($bars as $bar) {
         echo "$bar-success\n";
@@ -865,11 +880,21 @@ function main_handler($event, $context)
                 $res[$instid] = [];
             }
             $res[$instid][$bar] = filterData(TIME . '000', $bar, $instid);
-            $content[$bar][$instid] = splice_content($res[$instid][$bar]);
+            if (FALSE == LADDER) {
+                $content[$bar][$instid] = splice_content($res[$instid][$bar]);
+            }
             usleep(300000);
             if (!empty(COMPRESS)) {
                 usleep(300000);
             }
+            if (!empty(HISTORY) && !empty($res[$instid][$bar])) {
+                $highestPriceArr = array_column($res[$instid][$bar], 'highestPrice');
+                $highestPrice[$instid] = max($highestPriceArr);
+            }
+        }
+        if (!empty(LADDER) && !empty($highestPrice)) {
+            writeContractLadder($highestPrice);
+            return responce("执行完毕");
         }
     }
     //$content里默认有一个标题,大于一才是有真实数据
@@ -904,6 +929,7 @@ function main_handler($event, $context)
 
 
 if (!empty(MAIN)) {
+//    writeContractLadder(['BSV-USDT'=>'440']);
 //0 */10 8-23 * * * *
     main_handler(1, 1);
 }
