@@ -19,7 +19,7 @@ define("LIMIT", "64");
 //精度
 define("SIZE", "200");
 //查询历史
-define("HISTORY", FALSE);
+define("HISTORY", TRUE);
 define("WEIXIN", TRUE);
 define("DINGDING", TRUE);
 define("EMAIL", TRUE);
@@ -41,14 +41,14 @@ define("BIMAP", [
 //    'ATOM-USDT' => 'Ouyi',
 //    'BCH-USDT' => 'Common',
 //    'BSV-USDT' => 'Ouyi',
-'BTC-USDT' => 'Common',
+//'BTC-USDT' => 'Common',
 //    'BTT-USDT' => 'Ouyi',
 //    'CRV-USDT' => 'Ouyi',
 //    'DASH-USDT' => 'Ouyi',
-//'DENT-USDT' => 'Binance',
-//'DOGE-USDT' => 'Common',
+//    'DENT-USDT' => 'Binance',
+//    'DOGE-USDT' => 'Common',
 //    'DOT-USDT' => 'Common',
-//    'EOS-USDT' => 'Common',
+    'EOS-USDT' => 'Common',
 //    'EGLD-USDT' => 'Binance',
 //    'ETC-USDT' => 'Common',
 //    'ETH-USDT' => 'Common',
@@ -396,13 +396,13 @@ function analysisMarket($marketData, $instid, $bar)
             //写入价格数据
             $res[$value[KTIME]]['highestPrice'] = $res[$value[KTIME]]['highestPrice'] ?? 0;
             $res[$value[KTIME]]['highestPrice'] =
-                $value[KHIGH] >= $res[$value[KTIME]]['highestPrice'] ? $value[KHIGH] :
+                $value[KSTOP] >= $res[$value[KTIME]]['highestPrice'] ? $value[KSTOP] :
                     $res[$value[KTIME]]['highestPrice'];
             $res[$value[KTIME]]['nowPrice'] = $value[KSTOP];
-            $avg = ($value[KLOW] + $value[KHIGH]) / 2;
+            $avg = ($value[KLOW] + $value[KSTOP]) / 2;
             $pre_key = $key - 86400 * 7 * 1000;
             if (!empty($marketData[$pre_key])) {
-                $pre_avg = ($marketData[$pre_key][KLOW] + $marketData[$pre_key][KHIGH]) / 2;
+                $pre_avg = ($marketData[$pre_key][KLOW] + $marketData[$pre_key][KSTOP]) / 2;
                 $res[$value[KTIME]]['recommendPrice'] = ($pre_avg + $avg) / 2;
             } else {
                 $res[$value[KTIME]]['recommendPrice'] = $avg;
@@ -578,6 +578,21 @@ function analysisMarket($marketData, $instid, $bar)
                     $goldenCrossFlag = $goldenCrossFlag ?? "五日均线接近下穿十日均线死亡交叉3";
                 }
 
+                if ($ma5[$pre_timestamp] < $ma10[$pre_timestamp]
+                    && $ma5[$timestamp] < $ma10[$timestamp]
+                    && $res[$timestamp]['nowPrice'] > $ma10[$timestamp]) {
+                    $score += 0.8;
+                    $goldenCrossFlag .= ",五日均线在十日均线下方,现价突破两线0.8";
+                }
+
+                if ($ma5[$pre_timestamp] > $ma10[$pre_timestamp]
+                    && $ma5[$timestamp] > $ma10[$timestamp]
+                    && $res[$timestamp]['nowPrice'] < $ma10[$timestamp]) {
+                    $score -= 0.8;
+                    $goldenCrossFlag .= ",五日均线在十日均线下方,现价跌破两线0.8";
+                }
+
+
                 if (!empty($pre_timestamp2)) {
                     switch (TRUE) {
                         case $ma5[$pre_timestamp2] > $ma5[$pre_timestamp] && $ma5[$timestamp] > $ma5[$pre_timestamp2]:
@@ -636,7 +651,7 @@ function analysisMarket($marketData, $instid, $bar)
                         round($nowPrice / $highestPrice * 100, 2);
                     $recommend_percentage = $res[$timestamp]['recommend_percentage'] =
                         round($nowPrice / $recommendPrice * 100, 2);
-                    $res[$timestamp]['buyPoint'] = round(($recommend_percentage + $highest_percentage) / 2, 2);
+                    $res[$timestamp]['buyPoint'] = round(($recommend_percentage + $highest_percentage * 3) / 4, 2);
                 }
             }
 
@@ -843,7 +858,7 @@ function main_handler($event, $context)
     $res = [];
     foreach ($bars as $bar) {
         echo "$bar-success\n";
-        $content[$bar] = ["OUYI" . "的{$bar}币种" . NORM . "购买建议"];
+        $content[$bar] = [PLATFORM . "的{$bar}币种" . NORM . "购买建议"];
         foreach ($instids as $instid => $platform) {
             echo "$instid-$bar-success\n";
             if (empty($res[$instid])) {

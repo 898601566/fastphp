@@ -188,6 +188,7 @@ class Bi extends Controller
         $ma10_value = [];
         $ma5 = [];
         $ma10 = [];
+        $nowPrice = [];
 
         //要按日期倒序,日期较新的放前面
         array_multisort(array_column($marketData, KTIME), SORT_DESC, SORT_NUMERIC, $marketData);
@@ -215,7 +216,7 @@ class Bi extends Controller
                 $GLOBALS['highest_price'][$instid] =
                     $value[KHIGH] >= $GLOBALS['highest_price'][$instid] ? $value[KHIGH] :
                         $GLOBALS['highest_price'][$instid];
-                $GLOBALS['now_price'][$value[KTIME]][$instid] = $value[KSTOP];
+                $nowPrice[$value[KTIME]] = $GLOBALS['now_price'][$value[KTIME]][$instid] = $value[KSTOP];
                 $avg = ($value[KLOW] + $value[KHIGH]) / 2;
                 $pre_key = $key - 86400 * 7 * 1000;
                 if (!empty($marketData[$pre_key])) {
@@ -240,7 +241,7 @@ class Bi extends Controller
                 }
             }
 
-            //计算平均线值
+            //计算均线值
             foreach ($ma10_value as $timestamp => $item) {
                 if (count($ma10_value[$timestamp]) < 10) {
                     unset($ma10_value[$timestamp]);
@@ -269,85 +270,98 @@ class Bi extends Controller
                     $ma5Flag = NULL;
 
                     if ($ma5[$timestamp] > $ma5[$pre_timestamp] + $minDifference * 7) {
-                        //五日平均线快速拉升
+                        //五日均线快速拉升
                         $score += $ma5Flag !== NULL ? 0 : 0.6;
-                        $ma5Flag = $ma5Flag ?? "五日平均线快速拉升0.6";
+                        $ma5Flag = $ma5Flag ?? "五日均线快速拉升0.6";
                     } elseif ($ma5[$timestamp] + $minDifference * 7 < $ma5[$pre_timestamp]) {
-                        //五日平均线快速下跌
+                        //五日均线快速下跌
                         $score -= $ma5Flag !== NULL ? 0 : 0.6;
-                        $ma5Flag = $ma5Flag ?? "五日平均线快速下跌0.6";
+                        $ma5Flag = $ma5Flag ?? "五日均线快速下跌0.6";
                     }
                     if ($ma5[$timestamp] > $ma5[$pre_timestamp] + $minDifference * 3) {
-                        //五日平均线快速拉升
+                        //五日均线快速拉升
                         $score += $ma5Flag !== NULL ? 0 : 0.4;
-                        $ma5Flag = $ma5Flag ?? "五日平均线快速拉升0.4";
+                        $ma5Flag = $ma5Flag ?? "五日均线快速拉升0.4";
                     } elseif ($ma5[$timestamp] + $minDifference * 3 < $ma5[$pre_timestamp]) {
-                        //五日平均线快速下跌
+                        //五日均线快速下跌
                         $score -= $ma5Flag !== NULL ? 0 : 0.4;
-                        $ma5Flag = $ma5Flag ?? "五日平均线快速下跌0.4";
+                        $ma5Flag = $ma5Flag ?? "五日均线快速下跌0.4";
                     } else {
 
                     }
                     if ($ma5[$timestamp] > $ma5[$pre_timestamp] + 0.5 * $minDifference) {
-                        //五日平均线上升趋势
+                        //五日均线上升趋势
                         $score += $ma5Flag !== NULL ? 0 : 0.1;
-                        $ma5Flag = $ma5Flag ?? "五日平均线上升趋势0.1";
+                        $ma5Flag = $ma5Flag ?? "五日均线上升趋势0.1";
                     } elseif ($ma5[$timestamp] + 0.5 * $minDifference < $ma5[$pre_timestamp]) {
-                        //五日平均线下降趋势
+                        //五日均线下降趋势
                         $score -= $ma5Flag !== NULL ? 0 : 0.1;
-                        $ma5Flag = $ma5Flag ?? "五日平均线下降趋势0.1";
+                        $ma5Flag = $ma5Flag ?? "五日均线下降趋势0.1";
                     }
 
                     if ($ma5[$pre_timestamp] < $ma10[$pre_timestamp]
                         && $ma10[$timestamp] < $ma5[$timestamp]) {
-                        //五日平均线上穿十日平均线黄金交叉
+                        //五日均线上穿十日均线黄金交叉
                         $score += $goldenCrossFlag !== NULL ? 0 : 1;
-                        $goldenCrossFlag = $goldenCrossFlag ?? "五日平均线上穿十日平均线黄金交叉1";
+                        $goldenCrossFlag = $goldenCrossFlag ?? "五日均线上穿十日均线黄金交叉1";
                     }
 
                     if ($ma5[$pre_timestamp] > $ma10[$pre_timestamp]
                         && $ma10[$timestamp] > $ma5[$timestamp]) {
-                        //五日平均线下穿十日平均线黄金交叉
+                        //五日均线下穿十日均线黄金交叉
                         $score -= $goldenCrossFlag !== NULL ? 0 : 1;
-                        $goldenCrossFlag = $goldenCrossFlag ?? "五日平均线下穿十日平均线黄金交叉1";
+                        $goldenCrossFlag = $goldenCrossFlag ?? "五日均线下穿十日均线黄金交叉1";
                     }
                     if ($ma5[$pre_timestamp] < $ma10[$pre_timestamp]
                         && $ma5[$timestamp] > $ma5[$pre_timestamp]
                         && $ma5[$timestamp] > $ma10[$timestamp] - $minDifference * 5) {
-                        //五日平均线接近上穿十日平均线黄金交叉
                         $score += $goldenCrossFlag !== NULL ? 0 : 1;
-                        $goldenCrossFlag = $goldenCrossFlag ?? "五日平均线接近上穿十日平均线黄金交叉1";
+                        $goldenCrossFlag = $goldenCrossFlag ?? "五日均线接近上穿十日均线黄金交叉1";
                     }
-
                     if ($ma5[$pre_timestamp] > $ma10[$pre_timestamp]
                         && $ma5[$timestamp] < $ma5[$pre_timestamp]
                         && $ma5[$timestamp] < $ma10[$timestamp] + $minDifference * 5) {
-                        //五日平均线接近下穿十日平均线黄金交叉
                         $score -= $goldenCrossFlag !== NULL ? 0 : 1;
-                        $goldenCrossFlag = $goldenCrossFlag ?? "五日平均线接近下穿十日平均线黄金交叉1";
+                        $goldenCrossFlag = $goldenCrossFlag ?? "五日均线接近下穿十日均线黄金交叉1";
+                    }
+                    if ($ma5[$pre_timestamp] < $ma10[$pre_timestamp]
+                        && $ma5[$timestamp] < $ma5[$pre_timestamp]
+                        && $ma5[$timestamp] > $ma10[$timestamp]
+                        && $nowPrice[$timestamp] > $ma10[$timestamp]) {
+                        $score += $goldenCrossFlag !== NULL ? 0 : 0.8;
+                        $goldenCrossFlag = $goldenCrossFlag ?? "五日均线在十日均线下方,现价突破两线0.8";
+                    }
+                    if ($ma5[$pre_timestamp] > $ma10[$pre_timestamp]
+                        && $ma5[$timestamp] > $ma5[$pre_timestamp]
+                        && $ma5[$timestamp] < $ma10[$timestamp]
+                        && $nowPrice[$timestamp] < $ma10[$timestamp]) {
+                        //五日均线接近下穿十日均线黄金交叉
+                        $score -= $goldenCrossFlag !== NULL ? 0 : 0.8;
+                        $goldenCrossFlag = $goldenCrossFlag ?? "五日均线在十日均线下方,现价跌破两线0.8";
                     }
 
+
                     if ($ma10[$timestamp] > $ma10[$pre_timestamp] + $minDifference * 3) {
-                        //十日平均线快速拉升
+                        //十日均线快速拉升
                         $score += $ma10Flag !== NULL ? 0 : 0.2;
-                        $ma10Flag = $ma10Flag ?? "十日平均线快速拉升0.2";
+                        $ma10Flag = $ma10Flag ?? "十日均线快速拉升0.2";
                     } elseif ($ma10[$timestamp] + $minDifference * 3 < $ma10[$pre_timestamp]) {
-                        //十日平均线快速下跌
+                        //十日均线快速下跌
                         $score -= $ma10Flag !== NULL ? 0 : 0.2;
-                        $ma10Flag = $ma10Flag ?? "十日平均线快速下跌0.2";
+                        $ma10Flag = $ma10Flag ?? "十日均线快速下跌0.2";
                     } else {
-                        //十日平均线平缓
+                        //十日均线平缓
                         $score += $ma10Flag !== NULL ? 0 : 0;
-                        $ma10Flag = $ma10Flag ?? "十日平均线平缓";
+                        $ma10Flag = $ma10Flag ?? "十日均线平缓";
                     }
                     if ($ma10[$timestamp] > $ma10[$pre_timestamp] + 0.5 * $minDifference) {
-                        //十日平均线上升趋势
+                        //十日均线上升趋势
                         $score += $ma10Flag !== NULL ? 0 : 0.1;
-                        $ma10Flag = $ma10Flag ?? "十日平均线上升趋势0.1";
+                        $ma10Flag = $ma10Flag ?? "十日均线上升趋势0.1";
                     } elseif ($ma10[$timestamp] + 0.5 * $minDifference < $ma10[$pre_timestamp]) {
-                        //十日平均线下降趋势
+                        //十日均线下降趋势
                         $score -= $ma10Flag !== NULL ? 0 : 0.1;
-                        $ma10Flag = $ma10Flag ?? "十日平均线下降趋势0.1";
+                        $ma10Flag = $ma10Flag ?? "十日均线下降趋势0.1";
                     }
 
                     $score *= 100;
