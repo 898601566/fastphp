@@ -16,64 +16,64 @@ define("EMA", "Exponential Moving Average");
 define("NORM", MA);
 //查询条数
 define("LIMIT", "128");
+//打印历史
+define("PRINTHISTORY", FALSE);
+define("PRINTSCORE", TRUE);
 //精度
 define("SIZE", "200");
-//查询历史
-define("HISTORY", FALSE);
-define("LADDER", FALSE);
 define("WEIXIN", TRUE);
 define("DINGDING", TRUE);
 define("EMAIL", TRUE);
 define("CYCLE", [
     '1W',
+    '3D',
     '1D',
-    //    '1H',
 ]);
 define("TIME", time());
 define("KTIME", 0);
-define("KRUN", 1);
+define("KOPEN", 1);
 define("KHIGH", 2);
 define("KLOW", 3);
 define("KSTOP", 4);
 define("BIMAP", [
-    '1INCH-USDT' => 'Ouyi',
-    'ADA-USDT' => 'Common',
-    'ALGO-USDT' => 'Ouyi',
-    'ATOM-USDT' => 'Ouyi',
-    'BCH-USDT' => 'Common',
-    'BSV-USDT' => 'Ouyi',
-    'BTC-USDT' => 'Common',
-    'BTT-USDT' => 'Ouyi',
-    'CRV-USDT' => 'Ouyi',
-    'DASH-USDT' => 'Ouyi',
-    'DENT-USDT' => 'Binance',
-    'DOGE-USDT' => 'Common',
-    'DOT-USDT' => 'Common',
-    'EOS-USDT' => 'Common',
-    'EGLD-USDT' => 'Binance',
-    'ETC-USDT' => 'Common',
-    'ETH-USDT' => 'Common',
-    'FIL-USDT' => 'Binance',
-    'GRT-USDT' => 'Ouyi',
-    'IOST-USDT' => 'Ouyi',
-    'IOTA-USDT' => 'Ouyi',
-    'KNC-USDT' => 'Ouyi',
-    'KSM-USDT' => 'Ouyi',
-    'LINK-USDT' => 'Common',
-    'LTC-USDT' => 'Common',
-    'ONT-USDT' => 'Ouyi',
-    'OKB-USDT' => 'Ouyi',
-    'QTUM-USDT' => 'Ouyi',
-    'SUSHI-USDT' => 'Ouyi',
-    'THETA-USDT' => 'Common',
-    'TRX-USDT' => 'Ouyi',
-    'UNI-USDT' => 'Common',
-    'XLM-USDT' => 'Common',
-    'XMR-USDT' => 'Ouyi',
-    'XRP-USDT' => 'Common',
-    'XTZ-USDT' => 'Ouyi',
-    'YFII-USDT' => 'Ouyi',
-    'YFI-USDT' => 'Ouyi',
+//    '1INCH-USDT' => 'Ouyi',
+//    'ADA-USDT' => 'Common',
+//    'ALGO-USDT' => 'Ouyi',
+//    'ATOM-USDT' => 'Ouyi',
+'BCH-USDT' => 'Common',
+'BSV-USDT' => 'Ouyi',
+'BTC-USDT' => 'Common',
+//    'BTT-USDT' => 'Ouyi',
+//'CRV-USDT' => 'Ouyi',
+//    'DASH-USDT' => 'Ouyi',
+'DENT-USDT' => 'Binance',
+'DOGE-USDT' => 'Common',
+//    'DOT-USDT' => 'Common',
+'EOS-USDT' => 'Common',
+//    'EGLD-USDT' => 'Binance',
+'ETC-USDT' => 'Common',
+'ETH-USDT' => 'Common',
+'FIL-USDT' => 'Binance',
+//    'GRT-USDT' => 'Ouyi',
+//    'IOST-USDT' => 'Ouyi',
+//    'IOTA-USDT' => 'Ouyi',
+//    'KNC-USDT' => 'Ouyi',
+//    'KSM-USDT' => 'Ouyi',
+//    'LINK-USDT' => 'Common',
+//    'LTC-USDT' => 'Common',
+//    'ONT-USDT' => 'Ouyi',
+//    'OKB-USDT' => 'Ouyi',
+//    'QTUM-USDT' => 'Ouyi',
+//    'SUSHI-USDT' => 'Ouyi',
+//    'THETA-USDT' => 'Common',
+//    'TRX-USDT' => 'Ouyi',
+//    'UNI-USDT' => 'Common',
+//    'XLM-USDT' => 'Common',
+//    'XMR-USDT' => 'Ouyi',
+//    'XRP-USDT' => 'Common',
+//    'XTZ-USDT' => 'Ouyi',
+//    'YFII-USDT' => 'Ouyi',
+//    'YFI-USDT' => 'Ouyi',
 ]);
 
 /**
@@ -216,6 +216,7 @@ function get_ouyi_data($data)
             return $search_res['data'];
         } else {
             echo "<pre>";
+            var_dump("OUYI");
             var_dump($data);
             var_dump($search_res);
         }
@@ -241,6 +242,7 @@ function get_binance_data($data)
             return $search_res;
         } else {
             echo "<pre>";
+            var_dump("BIANCE");
             var_dump($data);
             var_dump($search_res);
             return [];
@@ -278,101 +280,46 @@ function sendWeixin($title, $content)
 }
 
 /**
- * 返回某周的开始
- *
- * @param string $timestamp
- * @param int $ret_date //1返回日期,2返回时间戳
- *
- * @return string
- */
-function week($timestamp, $ret_date = 1)
-{
-    [$y, $m, $d, $w] = explode('-', date('Y-m-d-w', $timestamp));
-    if ($w == 0) {
-        $w = 7;
-    }
-    //修正周日的问题
-    $week_start_time = mktime(0, 0, 0, $m, $d - $w + 1, $y);
-    return $week_start_time;
-}
-
-/**
  * 获取检测机会
  *
- * @param $timestamp 时间戳(毫秒)
+ * @param $search_res 搜索结果
  * @param $bar 时间周期
  * @param $instid 币种
  *
  * @return bool|void
  */
-function filterData($timestamp, $bar, $instid)
+function filterData($data, $bar, $instid)
 {
-    $temp_instid = str_replace("-", "", $instid);
-    switch (PLATFORM) {
-        case OUYI:
-            $search_res = get_ouyi_data([
-                'instId' => $instid,
-                'limit' => LIMIT,
-                'bar' => $bar,
-                't' => $timestamp,
-            ]);
-            if (!empty($search_res)) {
-                $search_res = get_binance_data([
-                    'symbol' => $temp_instid,
-                    'limit' => LIMIT,
-                    'interval' => strtolower($bar),
-                ]);
-            }
-            break;
-        case BINANCE:
-            $search_res = get_binance_data([
-                'symbol' => $temp_instid,
-                'limit' => LIMIT,
-                'interval' => strtolower($bar),
-            ]);
-            if (!empty($search_res)) {
-                $search_res = get_ouyi_data([
-                    'instId' => $instid,
-                    'limit' => LIMIT,
-                    'bar' => $bar,
-                    't' => $timestamp,
-                ]);
-            }
-            break;
-        default:
-            break;
-    }
 
 
     switch (strtoupper($bar)) {
         case '1W':
-            $timestamp_week = week($timestamp / 1000);
+            $timestampStart = strtotime("-6 days", TIME);
+            break;
+        case '3D':
+            $timestampStart = strtotime("-2 days", TIME);
             break;
         case '1D':
-            $timestamp_week = strtotime(date("Y-m-d 00:00:00", $timestamp / 1000));
-            break;
-        case '1H':
-            $timestamp_week = strtotime(date("Y-m-d H:00:00", $timestamp / 1000));
+            $timestampStart = strtotime("-23 hours", TIME);
             break;
     }
-    $timestamp_week .= '000';
-    //返回结果按日期倒序,前面的数据是日期较新
-    if (!empty($search_res)) {
-        //概率达不到标准的会被剔除
-        $res = analysisMarket($search_res, $instid, $bar);
-        $ret = [];
-        foreach ($res as $time => $value) {
-            if (HISTORY) {
-                $ret = $res;
-            } else {
-                if ($timestamp_week == $time || 60 * 60 * 8 * 1000 + $timestamp_week == $time) {
-                    $ret = $res[$time];
-                    break;
+    $timestampStart .= '000';
+    $timestampEnd = TIME . '000';
+//返回结果按日期倒序,前面的数据是日期较新
+    if (!empty($data)) {
+        foreach ($data as $time => $value) {
+            if ($timestampEnd >= $time && $time >= $timestampStart) {
+                if (!empty(PRINTSCORE)) {
+                    the_print(date("Y-m-d H:i:s", $time / 1000) . " {$instid}-{$bar}");
+                    the_print("score:{$value['score']},score:{$value['nowPrice']}");
+                }
+                if (abs($value['score']) >= 60) {
+                    return $value;
                 }
             }
         }
-        return $ret;
     }
+    return NULL;
 }
 
 /**
@@ -461,222 +408,208 @@ function analysisMarket($marketData, $instid, $bar)
 
         //计算$instid的最终走向
         //上一个时间戳
-        $pre_timestamp = '';
+        $preTimestamp = '';
         //上上一个时间戳
-        $pre_timestamp2 = '';
+        $preTimestamp2 = '';
 
         //按日期升序,日期新的放后面,因为要用到前面的值
         ksort($ma10, TRUE);
         ksort($ma5, TRUE);
         foreach ($ma10 as $timestamp => $item) {
-            if (!empty($pre_timestamp)) {
+            if (!empty($preTimestamp)) {
                 //计算最小差值
                 $minDifference =
-                    ($ma5[$timestamp] + $ma5[$pre_timestamp] + $ma10[$timestamp] + $ma10[$pre_timestamp]) /
+                    ($ma5[$timestamp] + $ma5[$preTimestamp] + $ma10[$timestamp] + $ma10[$preTimestamp]) /
                     (4 * SIZE);
                 $score = 0;
-                $goldenCrossFlag = NULL;
-                $ma10Flag = NULL;
-                $ma5Flag = NULL;
+                $reason = [];
                 //五日均线
                 switch (TRUE) {
-                    case $ma5[$timestamp] > $ma5[$pre_timestamp] + $minDifference * 10:
-                        $score += $ma5Flag !== NULL ? 0 : 0.51;
-                        $ma5Flag = $ma5Flag ?? "五日均线快速拉升0.51";
+                    case $ma5[$timestamp] > $ma5[$preTimestamp] + $minDifference * 10:
+                        $score += 0.1;
+                        $reason[] = "五日均线快速拉升0.1";
                         break;
-                    case $ma5[$timestamp] > $ma5[$pre_timestamp] + $minDifference * 8;
-                        $score += $ma5Flag !== NULL ? 0 : 0.41;
-                        $ma5Flag = $ma5Flag ?? "五日均线快速拉升0.41";
+                    case $ma5[$timestamp] > $ma5[$preTimestamp] + $minDifference * 8;
+                        $score += 0.09;
+                        $reason[] = "五日均线快速拉升0.09";
                         break;
-                    case $ma5[$timestamp] > $ma5[$pre_timestamp] + $minDifference * 6;
-                        $score += $ma5Flag !== NULL ? 0 : 0.31;
-                        $ma5Flag = $ma5Flag ?? "五日均线快速拉升0.31";
+                    case $ma5[$timestamp] > $ma5[$preTimestamp] + $minDifference * 6;
+                        $score += 0.08;
+                        $reason[] = "五日均线快速拉升0.08";
                         break;
-                    case $ma5[$timestamp] > $ma5[$pre_timestamp] + $minDifference * 4;
-                        $score += $ma5Flag !== NULL ? 0 : 0.21;
-                        $ma5Flag = $ma5Flag ?? "五日均线快速拉升0.21";
+                    case $ma5[$timestamp] > $ma5[$preTimestamp] + $minDifference * 4;
+                        $score += 0.07;
+                        $reason[] = "五日均线快速拉升0.07";
                         break;
-                    case $ma5[$timestamp] > $ma5[$pre_timestamp] + $minDifference * 2;
-                        $score += $ma5Flag !== NULL ? 0 : 0.11;
-                        $ma5Flag = $ma5Flag ?? "五日均线快速拉升0.11";
+                    case $ma5[$timestamp] > $ma5[$preTimestamp] + $minDifference * 2;
+                        $score += 0.06;
+                        $reason[] = "五日均线快速拉升0.06";
                         break;
-                    case $ma5[$pre_timestamp] > $ma5[$timestamp] + $minDifference * 10:
-                        $score -= $ma5Flag !== NULL ? 0 : 0.51;
-                        $ma5Flag = $ma5Flag ?? "五日均线快速下跌0.51";
+                    case $ma5[$preTimestamp] > $ma5[$timestamp] + $minDifference * 10:
+                        $score -= 0.1;
+                        $reason[] = "五日均线快速下跌0.1";
                         break;
-                    case $ma5[$pre_timestamp] > $ma5[$timestamp] + $minDifference * 8;
-                        $score -= $ma5Flag !== NULL ? 0 : 0.41;
-                        $ma5Flag = $ma5Flag ?? "五日均线快速下跌0.41";
+                    case $ma5[$preTimestamp] > $ma5[$timestamp] + $minDifference * 8;
+                        $score -= 0.09;
+                        $reason[] = "五日均线快速下跌0.09";
                         break;
-                    case $ma5[$pre_timestamp] > $ma5[$timestamp] + $minDifference * 6;
-                        $score -= $ma5Flag !== NULL ? 0 : 0.31;
-                        $ma5Flag = $ma5Flag ?? "五日均线快速下跌0.31";
+                    case $ma5[$preTimestamp] > $ma5[$timestamp] + $minDifference * 6;
+                        $score -= 0.08;
+                        $reason[] = "五日均线快速下跌0.08";
                         break;
-                    case $ma5[$pre_timestamp] > $ma5[$timestamp] + $minDifference * 4;
-                        $score -= $ma5Flag !== NULL ? 0 : 0.21;
-                        $ma5Flag = $ma5Flag ?? "五日均线快速下跌0.21";
+                    case $ma5[$preTimestamp] > $ma5[$timestamp] + $minDifference * 4;
+                        $score -= 0.07;
+                        $reason[] = "五日均线快速下跌0.07";
                         break;
-                    case $ma5[$pre_timestamp] > $ma5[$timestamp] + $minDifference * 2;
-                        $score -= $ma5Flag !== NULL ? 0 : 0.11;
-                        $ma5Flag = $ma5Flag ?? "五日均线快速下跌0.11";
+                    case $ma5[$preTimestamp] > $ma5[$timestamp] + $minDifference * 2;
+                        $score -= 0.06;
+                        $reason[] = "五日均线快速下跌0.06";
                         break;
                 }
 
 
                 //十日均线
                 switch (TRUE) {
-                    case $ma10[$timestamp] > $ma10[$pre_timestamp] + $minDifference * 10:
-                        $score += $ma10Flag !== NULL ? 0 : 0.52;
-                        $ma10Flag = $ma10Flag ?? "十日均线快速拉升0.52";
+                    case $ma10[$timestamp] > $ma10[$preTimestamp] + $minDifference * 10:
+                        $score += 0.1;
+                        $reason[] = "十日均线快速拉升0.1";
                         break;
-                    case $ma10[$timestamp] > $ma10[$pre_timestamp] + $minDifference * 8;
-                        $score += $ma10Flag !== NULL ? 0 : 0.42;
-                        $ma10Flag = $ma10Flag ?? "十日均线快速拉升0.42";
+                    case $ma10[$timestamp] > $ma10[$preTimestamp] + $minDifference * 8;
+                        $score += 0.09;
+                        $reason[] = "十日均线快速拉升0.09";
                         break;
-                    case $ma10[$timestamp] > $ma10[$pre_timestamp] + $minDifference * 6;
-                        $score += $ma10Flag !== NULL ? 0 : 0.32;
-                        $ma10Flag = $ma10Flag ?? "十日均线快速拉升0.32";
+                    case $ma10[$timestamp] > $ma10[$preTimestamp] + $minDifference * 6;
+                        $score += 0.08;
+                        $reason[] = "十日均线快速拉升0.08";
                         break;
-                    case $ma10[$timestamp] > $ma10[$pre_timestamp] + $minDifference * 4;
-                        $score += $ma10Flag !== NULL ? 0 : 0.22;
-                        $ma10Flag = $ma10Flag ?? "十日均线快速拉升0.22";
+                    case $ma10[$timestamp] > $ma10[$preTimestamp] + $minDifference * 4;
+                        $score += 0.07;
+                        $reason[] = "十日均线快速拉升0.07";
                         break;
-                    case $ma10[$timestamp] > $ma10[$pre_timestamp] + $minDifference * 2;
-                        $score += $ma10Flag !== NULL ? 0 : 0.12;
-                        $ma10Flag = $ma10Flag ?? "十日均线快速拉升0.12";
+                    case $ma10[$timestamp] > $ma10[$preTimestamp] + $minDifference * 2;
+                        $score += 0.06;
+                        $reason[] = "十日均线快速拉升0.06";
                         break;
-                    case $ma10[$pre_timestamp] > $ma10[$timestamp] + $minDifference * 10:
-                        $score -= $ma10Flag !== NULL ? 0 : 0.52;
-                        $ma10Flag = $ma10Flag ?? "十日均线快速下跌0.52";
+                    case $ma10[$preTimestamp] > $ma10[$timestamp] + $minDifference * 10:
+                        $score -= 0.1;
+                        $reason[] = "十日均线快速下跌0.1";
                         break;
-                    case $ma10[$pre_timestamp] > $ma10[$timestamp] + $minDifference * 8;
-                        $score -= $ma10Flag !== NULL ? 0 : 0.42;
-                        $ma10Flag = $ma10Flag ?? "十日均线快速下跌0.42";
+                    case $ma10[$preTimestamp] > $ma10[$timestamp] + $minDifference * 8;
+                        $score -= 0.09;
+                        $reason[] = "十日均线快速下跌0.09";
                         break;
-                    case $ma10[$pre_timestamp] > $ma10[$timestamp] + $minDifference * 6;
-                        $score -= $ma10Flag !== NULL ? 0 : 0.32;
-                        $ma10Flag = $ma10Flag ?? "十日均线快速下跌0.32";
+                    case $ma10[$preTimestamp] > $ma10[$timestamp] + $minDifference * 6;
+                        $score -= 0.08;
+                        $reason[] = "十日均线快速下跌0.08";
                         break;
-                    case $ma10[$pre_timestamp] > $ma10[$timestamp] + $minDifference * 4;
-                        $score -= $ma10Flag !== NULL ? 0 : 0.22;
-                        $ma10Flag = $ma10Flag ?? "十日均线快速下跌0.22";
+                    case $ma10[$preTimestamp] > $ma10[$timestamp] + $minDifference * 4;
+                        $score -= 0.07;
+                        $reason[] = "十日均线快速下跌0.07";
                         break;
-                    case $ma10[$pre_timestamp] > $ma10[$timestamp] + $minDifference * 2;
-                        $score -= $ma10Flag !== NULL ? 0 : 0.12;
-                        $ma10Flag = $ma10Flag ?? "十日均线快速下跌0.12";
+                    case $ma10[$preTimestamp] > $ma10[$timestamp] + $minDifference * 2;
+                        $score -= 0.06;
+                        $reason[] = "十日均线快速下跌0.06";
                         break;
                 }
                 //五日和十日
-                if ($ma5[$pre_timestamp] < $ma10[$pre_timestamp]
-                    && $ma10[$timestamp] < $ma5[$timestamp]) {
-                    $score += $goldenCrossFlag !== NULL ? 0 : 3;
-                    $goldenCrossFlag = $goldenCrossFlag ?? "五日均线上穿十日均线黄金交叉3";
-                }
-
-                if ($ma5[$pre_timestamp] > $ma10[$pre_timestamp]
-                    && $ma10[$timestamp] > $ma5[$timestamp]) {
-                    $score -= $goldenCrossFlag !== NULL ? 0 : 3;
-                    $goldenCrossFlag = $goldenCrossFlag ?? "五日均线下穿十日均线死亡交叉3";
-                }
-                if ($ma5[$pre_timestamp] < $ma10[$pre_timestamp]
-                    && $ma5[$timestamp] > $ma5[$pre_timestamp]
-                    && $ma5[$timestamp] > $ma10[$timestamp] - $minDifference) {
-                    $score += $goldenCrossFlag !== NULL ? 0 : 3;
-                    $goldenCrossFlag = $goldenCrossFlag ?? "五日均线接近上穿十日均线黄金交叉3";
-                }
-
-                if ($ma5[$pre_timestamp] > $ma10[$pre_timestamp]
-                    && $ma5[$timestamp] < $ma5[$pre_timestamp]
-                    && $ma5[$timestamp] < $ma10[$timestamp] + $minDifference) {
-                    $score -= $goldenCrossFlag !== NULL ? 0 : 3;
-                    $goldenCrossFlag = $goldenCrossFlag ?? "五日均线接近下穿十日均线死亡交叉3";
-                }
-
-                if ($ma5[$pre_timestamp] < $ma10[$pre_timestamp]
-                    && $ma5[$timestamp] < $ma10[$timestamp]
-                    && $res[$timestamp]['nowPrice'] > $ma10[$timestamp]) {
+                if ($ma5[$preTimestamp] < $ma10[$preTimestamp]//五日(旧)小于十日(旧)
+                    && $ma5[$timestamp] > $ma10[$timestamp]) {//五日(新)大于十日(新)
                     $score += 0.8;
-                    $goldenCrossFlag .= ",五日均线在十日均线下方,现价突破两线0.8";
+                    $reason[] = "五日均线上穿十日均线黄金交叉0.8";
                 }
 
-                if ($ma5[$pre_timestamp] > $ma10[$pre_timestamp]
-                    && $ma5[$timestamp] > $ma10[$timestamp]
-                    && $res[$timestamp]['nowPrice'] < $ma10[$timestamp]) {
+                if ($ma5[$preTimestamp] > $ma10[$preTimestamp]//五日(旧)大于等于十日(旧)
+                    && $ma5[$timestamp] < $ma10[$timestamp]) { //五日(新)小于等于十日(新)
                     $score -= 0.8;
-                    $goldenCrossFlag .= ",五日均线在十日均线下方,现价跌破两线0.8";
+                    $reason[] = "五日均线下穿十日均线死亡交叉0.8";
+                }
+                if ($ma5[$preTimestamp] < $ma10[$preTimestamp] //五日(旧)小于十日(旧)
+                    && $ma5[$timestamp] > $ma10[$timestamp] - $minDifference //五日(新)小于十日(新)-差值
+                    && $ma10[$timestamp] > $ma5[$timestamp] //十日(新)大于五日(新)
+                    && $ma5[$timestamp] > $ma5[$preTimestamp]) {//五日(新)大于五日(旧)
+                    $score += 0.8;
+                    $reason[] = "五日均线接近上穿十日均线黄金交叉0.8";
+                }
+
+                if ($ma5[$preTimestamp] > $ma10[$preTimestamp]//五日(旧)大于十日(旧)
+                    && $ma5[$timestamp] < $ma10[$timestamp] + $minDifference//五日(新)大于十日(新)+差值
+                    && $ma10[$timestamp] < $ma5[$timestamp]//十日(新)小于五日(新)
+                    && $ma5[$timestamp] < $ma5[$preTimestamp]) {//五日(新)小于五日(旧)
+                    $score -= 0.8;
+                    $reason[] = "五日均线接近下穿十日均线死亡交叉0.8";
+                }
+
+                if ($ma5[$preTimestamp] < $ma10[$preTimestamp]//五日(旧)小于十日(旧)
+                    && $ma5[$timestamp] < $ma10[$timestamp]//五日(新)小于十日(新)
+                    && $ma10[$timestamp] < $res[$timestamp]['nowPrice']) {//十日(新)小于现价
+                    $score += 0.15;
+                    $reason[] = ",五日均线在十日均线下方,现价突破两线0.15";
+                }
+
+                if ($ma5[$preTimestamp] > $ma10[$preTimestamp]//五日(旧)大于十日(旧)
+                    && $ma5[$timestamp] > $ma10[$timestamp]//五日(新)大于十日(新)
+                    && $ma10[$timestamp] > $res[$timestamp]['nowPrice']) {//十日(新)大于现价
+                    $score -= 0.15;
+                    $reason[] = ",五日均线在十日均线下方,现价跌破两线0.15";
                 }
 
 
-                if (!empty($pre_timestamp2)) {
+                if (!empty($preTimestamp2)) {
                     switch (TRUE) {
-                        case $ma5[$pre_timestamp2] > $ma5[$pre_timestamp] && $ma5[$timestamp] > $ma5[$pre_timestamp]:
-                            $score += 1.5;
-                            $ma5Flag .= ",五日均线转折向上1.5";
+                        case $ma5[$preTimestamp2] > $ma5[$preTimestamp] && $ma5[$timestamp] > $ma5[$preTimestamp]:
+                            $score += 0.15;
+                            $reason[] = ",五日均线转折向上0.15";
                             break;
-                        case $ma5[$pre_timestamp2] < $ma5[$pre_timestamp] && $ma5[$timestamp] < $ma5[$pre_timestamp]:
-                            $score -= 1.5;
-                            $ma5Flag .= ",五日均线转折向下1.5";
+                        case $ma5[$preTimestamp2] < $ma5[$preTimestamp] && $ma5[$timestamp] < $ma5[$preTimestamp]:
+                            $score -= 0.15;
+                            $reason[] = ",五日均线转折向下0.15";
                             break;
                     }
                     switch (TRUE) {
-                        case $ma10[$pre_timestamp2] > $ma10[$pre_timestamp] &&
-                             $ma10[$timestamp] > $ma10[$pre_timestamp2]:
-                            $score += 1.5;
-                            $ma10Flag .= ",十日均线转折向上1.5";
+                        case $ma10[$preTimestamp2] > $ma10[$preTimestamp] &&
+                             $ma10[$timestamp] > $ma10[$preTimestamp2]:
+                            $score += 0.15;
+                            $reason[] = ",十日均线转折向上0.15";
                             break;
-                        case $ma10[$pre_timestamp2] < $ma10[$pre_timestamp] &&
-                             $ma10[$timestamp] < $ma10[$pre_timestamp]:
-                            $score -= 1.5;
-                            $ma10Flag .= ",十日均线转折向下1.5";
+                        case $ma10[$preTimestamp2] < $ma10[$preTimestamp] &&
+                             $ma10[$timestamp] < $ma10[$preTimestamp]:
+                            $score -= 0.15;
+                            $reason[] = ",十日均线转折向下0.15";
                             break;
                     }
                 }
 
                 $score *= 100;
+                $res[$timestamp]['timestamp'] = $timestamp;
+                $res[$timestamp]['bar'] = $bar;
+                $res[$timestamp]['instid'] = $instid;
+                $res[$timestamp]['score'] = $score;
+                $res[$timestamp]['scoreReason'] = implode(",", $reason);
+                $nowPrice = $res[$timestamp]['nowPrice'];
+                $recommendPrice = $res[$timestamp]['recommendPrice'];
+                $highestPrice = max(array_column($res, 'highestPrice'));
+                $highest_percentage = $res[$timestamp]['highest_percentage'] =
+                    round($nowPrice / $highestPrice * 100, 2);
+                $res[$timestamp]['buyPoint'] = $highest_percentage;
 
-//                if ($timestamp == 1620000000000) {
-//                    the_print(date("Y-m-d H:i:s", $timestamp / 1000));
-//                    the_print('$score:' . $score);
-//                    the_print($ma5Flag, "false");
-//                    the_print($goldenCrossFlag, "false");
-//                    the_print($ma10Flag, "false");
-//                    the_print($minDifference, "false");
-//                    the_print($minDifference);
-//                    the_print('$ma5[$timestamp]:' . $ma5[$timestamp]);
-//                    the_print('$ma5[$pre_timestamp]:' . $ma5[$pre_timestamp]);
-//                    the_print('$ma10[$timestamp]:' . $ma10[$timestamp]);
-//                    the_print('$ma10[$pre_timestamp]:' . $ma10[$pre_timestamp]);
-//                    exit;
-//                }
-
-
-                if (abs($score) >= 120) {
-//                        $score = $score >= 100 ? 90 : $score;
-//                        $score = $score  <= -100 ? -90 : $score;
-                    $res[$timestamp]['timestamp'] = $timestamp;
-                    $res[$timestamp]['bar'] = $bar;
-                    $res[$timestamp]['instid'] = $instid;
-                    $res[$timestamp]['score'] = $score;
-                    $res[$timestamp]['scoreReason'] =
-                        sprintf("%s,%s,%s", $ma5Flag ?? '无', $goldenCrossFlag ?? '无', $ma10Flag ?? '无');
-                    $nowPrice = $res[$timestamp]['nowPrice'];
-                    $recommendPrice = $res[$timestamp]['recommendPrice'];
-                    $highestPrice = max(array_column($res, 'highestPrice'));
-                    $highest_percentage = $res[$timestamp]['highest_percentage'] =
-                        round($nowPrice / $highestPrice * 100, 2);
-                    $recommend_percentage = $res[$timestamp]['recommend_percentage'] =
-                        round($nowPrice / $recommendPrice * 100, 2);
-                    $res[$timestamp]['buyPoint'] = round(($recommend_percentage + $highest_percentage * 3) / 4, 2);
+                $date = date("Y-m-d H:i:s", $timestamp / 1000);
+                $content = "- 日期:{$date},"
+                           . "名称:{$res[$timestamp]['instid']}-{$res[$timestamp]['bar']},"
+                           . "分数:{$res[$timestamp]['score']},"
+                           . "价格:{$res[$timestamp]['nowPrice']},"
+                           . "原因:{$res[$timestamp]['scoreReason']},"
+                           . "买点:{$res[$timestamp]['buyPoint']}%";
+                if (!empty(PRINTHISTORY)) {
+                    the_print($content);
                 }
             }
-
-            $pre_timestamp2 = $pre_timestamp;
-            $pre_timestamp = $timestamp;
+            $preTimestamp2 = $preTimestamp;
+            $preTimestamp = $timestamp;
         }
     }
     //过滤掉没有分数的数据
     foreach ($res as $timestamp => $value) {
-        if (empty($value['score']) && FALSE == LADDER) {
+        if (empty($value['score'])) {
             unset($res[$timestamp]);
         }
     }
@@ -785,8 +718,7 @@ function pushCommonMessage($res)
     $countCycle = count(CYCLE);
     foreach ($res as $instid => $value) {
         $value = array_filter($value);
-        if (count($value) > 1 &&
-            count($value) >= $countCycle) {
+        if (count($value) >= 2) {
             $score_sum = 0;
             $score_abs_sum = 0;
             $temp = [];
@@ -818,39 +750,69 @@ function splice_content($data)
 {
     $content = '';
     if (!empty($data)) {
-        if (HISTORY) {
-            foreach ($data as $time => $value) {
-                $date = date("Y-m-d H:i:s", $value['timestamp'] / 1000);
-                $content .= "- 日期:{$date},"
-                            . "名称:{$value['instid']}-{$value['bar']},"
-                            . "买点:{$value['buyPoint']}%,"
-                            . "分数:{$value['score']},"
-                            . "原因:{$value['scoreReason']},"
-                            . "价格:{$value['nowPrice']},<br>";
-            }
-        } else {
-            $time = $data['timestamp'];
-            switch (strtoupper($data['bar'])) {
-                case '1W':
-                    $timestamp_end = $time + 60 * 60 * 24 * 7 * 1000;
-                    break;
-                case '1D':
-                    $timestamp_end = $time + 60 * 60 * 24 * 1 * 1000;
-                    break;
-                case '1H':
-                    $timestamp_end = $time + 60 * 60 * 1000;
-                    break;
-            }
-            $content .= "- <td>名称:{$data['instid']}-{$data['bar']}</td>"
-                        . "<td>买点:{$data['buyPoint']}%</td>"
-                        . "<td>分数:{$data['score']}</td>"
-                        . "<td>原因:{$data['scoreReason']}</td>"
-                        . "<td>价格:{$data['nowPrice']}</td>";
+        $time = $data['timestamp'];
+        switch (strtoupper($data['bar'])) {
+            case '1W':
+                $timestamp_end = $time + 60 * 60 * 24 * 7 * 1000;
+                break;
+            case '1D':
+                $timestamp_end = $time + 60 * 60 * 24 * 1 * 1000;
+                break;
+            case '1H':
+                $timestamp_end = $time + 60 * 60 * 1000;
+                break;
         }
+        $content .= "- <td>名称:{$data['instid']}-{$data['bar']}</td>"
+                    . "<td>买点:{$data['buyPoint']}%</td>"
+                    . "<td>分数:{$data['score']}</td>"
+                    . "<td>原因:{$data['scoreReason']}</td>"
+                    . "<td>价格:{$data['nowPrice']}</td>";
+
     }
     return $content;
 }
 
+function getData($instid, $bar)
+{
+    $temp_instid = str_replace("-", "", $instid);
+    switch (PLATFORM) {
+        case OUYI:
+            $search_res = get_ouyi_data([
+                'instId' => $instid,
+                'limit' => LIMIT,
+                'bar' => $bar,
+                't' => TIME . '000',
+            ]);
+            if (empty($search_res)) {
+                echo "change search in binance\n";
+                $search_res = get_binance_data([
+                    'symbol' => $temp_instid,
+                    'limit' => LIMIT,
+                    'interval' => strtolower($bar),
+                ]);
+            }
+            break;
+        case BINANCE:
+            $search_res = get_binance_data([
+                'symbol' => $temp_instid,
+                'limit' => LIMIT,
+                'interval' => strtolower($bar),
+            ]);
+            if (empty($search_res)) {
+                echo "change search in ouyi\n";
+                $search_res = get_ouyi_data([
+                    'instId' => $instid,
+                    'limit' => LIMIT,
+                    'bar' => $bar,
+                    't' => TIME . '000',
+                ]);
+            }
+            break;
+        default:
+            break;
+    }
+    return $search_res;
+}
 
 /**
  * 主体
@@ -873,28 +835,21 @@ function main_handler($event, $context)
     $res = [];
     foreach ($bars as $bar) {
         echo "$bar-success\n";
-        $content[$bar] = [PLATFORM . "的{$bar}币种" . NORM . "购买建议"];
+        $content[$bar] = ["{$bar}币种" . NORM . "购买建议"];
         foreach ($instids as $instid => $platform) {
             echo "$instid-$bar-success\n";
             if (empty($res[$instid])) {
                 $res[$instid] = [];
             }
-            $res[$instid][$bar] = filterData(TIME . '000', $bar, $instid);
-            if (FALSE == LADDER) {
-                $content[$bar][$instid] = splice_content($res[$instid][$bar]);
-            }
+            $search_res = getData($instid, $bar);
+            $data = analysisMarket($search_res, $instid, $bar);
+            $res[$instid][$bar] = filterData($data, $bar, $instid);
+            $content[$bar][$instid] = splice_content($res[$instid][$bar]);
             usleep(300000);
             if (!empty(COMPRESS)) {
                 usleep(300000);
             }
-            if (!empty(HISTORY) && !empty($res[$instid][$bar])) {
-                $highestPriceArr = array_column($res[$instid][$bar], 'highestPrice');
-                $highestPrice[$instid] = max($highestPriceArr);
-            }
-        }
-        if (!empty(LADDER) && !empty($highestPrice)) {
-            writeContractLadder($highestPrice);
-            return responce("执行完毕");
+
         }
     }
     //$content里默认有一个标题,大于一才是有真实数据
@@ -909,9 +864,7 @@ function main_handler($event, $context)
             }
         }
         if (!empty($contentArr)) {
-            if (empty(HISTORY)) {
-                pushMessage($contentArr);
-            }
+            pushMessage($contentArr);
             if (!empty(MAIN)) {
                 writeFileSuggest($contentArr);
             }
@@ -921,9 +874,7 @@ function main_handler($event, $context)
     } else {
         echo "没有值得推送的内容\n";
     }
-    if (empty(HISTORY)) {
-        pushCommonMessage($res);
-    }
+    pushCommonMessage($res);
     return responce("执行完毕");
 }
 
