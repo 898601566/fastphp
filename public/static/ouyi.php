@@ -282,7 +282,7 @@ function sendWeixin($title, $content)
 /**
  * 获取检测机会
  *
- * @param $search_res 搜索结果
+ * @param $data
  * @param $bar 时间周期
  * @param $instid 币种
  *
@@ -325,7 +325,9 @@ function filterData($data, $bar, $instid)
 /**
  * 分析数据
  *
- * @param $market_data
+ * @param $marketData
+ * @param $instid
+ * @param $bar
  *
  * @return array
  */
