@@ -26,8 +26,8 @@ define("DINGDING", TRUE);
 define("EMAIL", TRUE);
 define("CYCLE", [
     '1W',
-    '3D',
-    '1D',
+    //    '3D',
+    //    '1D',
 ]);
 define("TIME", time());
 define("KTIME", 0);
@@ -629,17 +629,17 @@ function the_print($data)
 function writeContractLadder($data)
 {
     $s = fopen(__DIR__ . "/contract.md", "a");
-    fwrite($s, "|BI|最高|1|1|1|2|2|2|4|4|4|8|8|8|16|16|16||\n");
-    fwrite($s, "|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|\n");
+    fwrite($s, "|BI|最高|3|6|12|24|48|\n");
+    fwrite($s, "|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|\n");
     foreach ($data as $key => $value) {
         $value = round($value, 5);
-        $platform = BIMAP[$key];
-        $lineStr = "|{$key}({$platform})|{$value}";
+//        $platform = BIMAP[$key];
+        $lineStr = "|{$key}|{$value}";
         $value *= 0.618;
         for ($i = 0; $i < 5; $i++) {
             $lineStr .= "|" . round($value * 0.9, 5);
-            $lineStr .= "|" . round($value * 0.8, 5);
-            $lineStr .= "|" . round($value *= 0.7, 5);
+            $lineStr .= "-" . round($value * 0.8, 5);
+            $lineStr .= "-" . round($value *= 0.7, 5);
         }
         $lineStr .= "|\n";
         fwrite($s, $lineStr);
@@ -882,8 +882,45 @@ function main_handler($event, $context)
 
 
 if (!empty(MAIN)) {
-//    writeContractLadder(['BSV-USDT'=>'440']);
+    writeContractLadder([
+        "1INCH-USDT(Ouyi)" => "7.8748",
+        "ADA-USDT(Common)" => "2.55",
+        "ALGO-USDT(Ouyi)" => "1.84",
+        "ATOM-USDT(Ouyi)" => "32.324",
+        "BCH-USDT(Common)" => "1650",
+        "BTC-USDT(Common)" => "64854",
+        "BTT-USDT(Ouyi)" => "0.01358",
+        "CRV-USDT(Ouyi)" => "4.65",
+        "DASH-USDT(Ouyi)" => "478",
+        "DENT-USDT(Binance)" => "0.0227",
+        "DOGE-USDT(Common)" => "0.73995",
+        "DOT-USDT(Common)" => "49.78",
+        "EOS-USDT(Common)" => "14.9",
+        "EGLD-USDT(Binance)" => "245.8",
+        "ETC-USDT(Common)" => "179.83",
+        "ETH-USDT(Common)" => "4372.72",
+        "FIL-USDT(Binance)" => "238.2033",
+        "GRT-USDT(Ouyi)" => "2.88073",
+        "IOST-USDT(Ouyi)" => "0.09125",
+        "IOTA-USDT(Ouyi)" => "2.6773",
+        "KNC-USDT(Ouyi)" => "4.36",
+        "KSM-USDT(Ouyi)" => "625",
+        "LINK-USDT(Common)" => "53",
+        "LTC-USDT(Common)" => "413.49",
+        "ONT-USDT(Ouyi)" => "2.9583",
+        "QTUM-USDT(Ouyi)" => "35.685",
+        "SUSHI-USDT(Ouyi)" => "23.43",
+        "THETA-USDT(Common)" => "15.88",
+        "TRX-USDT(Ouyi)" => "0.18",
+        "UNI-USDT(Common)" => "45",
+        "XLM-USDT(Common)" => "0.7985",
+        "XMR-USDT(Ouyi)" => "519.13",
+        "XRP-USDT(Common)" => "1.96689",
+        "XTZ-USDT(Ouyi)" => "8.42",
+        "YFII-USDT(Ouyi)" => "4766",
+        "YFI-USDT(Ouyi)" => "95000",
+    ]);
 //0 */10 8-23 * * * *
-    main_handler(1, 1);
+//    main_handler(1, 1);
 }
 ?>
