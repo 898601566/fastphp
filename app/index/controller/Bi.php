@@ -896,14 +896,14 @@ class Bi extends Controller
             $sum += $value["quoteQty"];
         }
 
+//        if (!empty($sellArr)) {
+//            foreach ($sellArr as $key => $value) {
+//                if ($value["quoteQty"] > 10) {
+//                    $ret .= "{$value["fillPx"]}(-{$value["quoteQty"]}),";
+//                }
+//            }
+//        }
         if ($sum > 10) {
-            if (!empty($sellArr)) {
-                foreach ($sellArr as $key => $value) {
-                    if ($value["quoteQty"] > 10) {
-                        $ret .= "{$value["fillPx"]}(-{$value["quoteQty"]}),";
-                    }
-                }
-            }
             echo "|$instid($platform)($sum)|$ret|<br>\n";
             return "|$instid($platform)($sum)|$ret|\n";
         } else {
@@ -1006,14 +1006,14 @@ class Bi extends Controller
             $ret .= "{$value["price"]}({$value["quoteQty"]}),";
             $sum += $value["quoteQty"];
         }
+//        if (!empty($sellArr)) {
+//            foreach ($sellArr as $key => $value) {
+//                if ($value["quoteQty"] > 10) {
+//                    $ret .= "{$value["fillPx"]}(-{$value["quoteQty"]}),";
+//                }
+//            }
+//        }
         if ($sum > 10) {
-            if (!empty($sellArr)) {
-                foreach ($sellArr as $key => $value) {
-                    if ($value["quoteQty"] > 10) {
-                        $ret .= "{$value["fillPx"]}(-{$value["quoteQty"]}),";
-                    }
-                }
-            }
             echo "|$instid($platform)($sum)|$ret|<br>\n";
             return "|$instid($platform)($sum)|$ret|\n";
         } else {
