@@ -6,9 +6,9 @@ use fastphp\base\InstanceTrait;
 use model\Model;
 
 /**
- * Suggest
+ * MarketPrice
  */
-class Suggest extends Model
+class MarketPrice extends Model
 {
     use  InstanceTrait;
 
@@ -18,6 +18,6 @@ class Suggest extends Model
      * 这里就是 item 表
      * @var string
      */
-    public $table = 'suggest';
+    public $table = 'market_price';
     public $id = "id";
 }

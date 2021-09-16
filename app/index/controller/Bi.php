@@ -2,6 +2,8 @@
 
 namespace app\index\controller;
 
+use app\index\model\JokeTrade;
+use app\index\model\MarketPrice;
 use app\index\model\Suggest;
 use common\Http;
 use fastphp\base\Controller;
@@ -67,7 +69,6 @@ define("BINANCETRADEMAP", [
     'ADA-USDT' => 'Binance合约',
     'BCH-USDT' => 'Binance合约',
     'BNB-USDT' => 'Binance现货',
-    'BEL-USDT' => 'Binance现货',
     'BTC-USDT' => 'Binance合约',
     'CAKE-USDT' => 'Binance现货',
     'DENT-USDT' => 'Binance现货',
@@ -79,26 +80,32 @@ define("BINANCETRADEMAP", [
     'ETC-USDT' => 'Binance合约',
     'ETH-USDT' => 'Binance合约',
     'FIL-USDT' => 'Binance合约',
+    'GRT-USDT' => 'Binance现货',
     'LINK-USDT' => 'Binance合约',
     'LTC-USDT' => 'Binance合约',
+    'LUNA-USDT' => 'Binance合约',
     'MATIC-USDT' => 'Binance现货',
-    'MANA-USDT' => 'Binance现货',
-    'ONE-USDT' => 'Binance现货',
     'SXP-USDT' => 'Binance现货',
+    'SOL-USDT' => 'Binance合约',
     'SHIB-USDT' => 'Binance现货',
     'THETA-USDT' => 'Binance合约',
     'TRX-USDT' => 'Binance合约',
     'UNI-USDT' => 'Binance合约',
-    'VET-USDT' => 'Binance合约',
-    'XLM-USDT' => 'Binance合约',
+    'XLM-USDT' => 'COMMON合约',
     'XRP-USDT' => 'Binance合约',
 ]);
 
 define("OUYITRADEMAP", [
     'OKB-USDT' => 'OUYi',
     '1INCH-USDT' => 'OUYi',
+    'BCH-USDT' => 'COMMON合约',
     'BSV-USDT' => 'OUYi',
+    'DOGE-USDT' => 'COMMON合约',
+    'EOS-USDT' => 'COMMON合约',
+    'GRT-USDT' => 'OUYi',
     'IOTA-USDT' => 'OUYi',
+    'ONT-USDT' => 'OUYi',
+    'XLM-USDT' => 'COMMON合约',
 ]);
 define("OUYIMAP", [
     '1INCH-USDT' => 'Ouyi',
@@ -690,7 +697,6 @@ class Bi extends Controller
     {
         try {
             $this->initMessage($interval);
-            append_file("interval.md", $interval);
             if (!empty($instidOne)) {
                 $res = $this->checkDateOpportunity(TIME . '000', $interval, $instidOne);
             } else {
@@ -722,24 +728,53 @@ class Bi extends Controller
      */
     function writeContractLadder()
     {
-        $s = fopen(__DIR__ . "/contract.md", "a");
-        fwrite($s, "|BI|最高|中间买点|1|1|1|2|2|2|4|4|4|8|8|8|16|16|16|<br>\n");
-        fwrite($s, "|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|<br>\n");
-        foreach ($GLOBALS['highest_price'] as $key => $value) {
-            $value = round($value, 5);
-            $platform = BINANCEMAP[$key];
-            $lineStr = "|{$key}({$platform})|{$value}";
-            $value *= 0.5;
-            $lineStr .= "|" . round($value, 5);
-            for ($i = 0; $i < 4; $i++) {
-                $lineStr .= "|" . round($value * 0.9, 5);
-                $lineStr .= "|" . round($value * 0.8, 5);
-                $lineStr .= "|" . round($value *= 0.7, 5);
+        $s = fopen(APP_PATH . "/public/static/币本位阶梯.md", "w");
+        fwrite($s, "# 币本位阶梯\n\n");
+        fwrite($s, "|BI|最高|3|6|9|\n");
+        fwrite($s, "|:-:|:-:|:-:|:-:|:-:|\n");
+        $res = MarketPrice::instance()->order(["symbol asc"])->select();
+        foreach ($res as $key => $value) {
+            $highest_price = round($value["highest_price"], 5);
+            $lowest_price = round($value["lowest_price"], 5);
+            $symbol = $value["symbol"];
+            $rate = round($value["lowest_price"] / $value["highest_price"], 2);
+            if ($rate > 0.618) {
+                continue;
             }
-            $lineStr .= "|<br>\n";
+            $base_rate = round(pow($rate, 1 / 6), 5);
+            $lineStr = "|{$symbol}|{$highest_price}";
+            echo "|{$symbol}|{$highest_price}|" . $rate . "|{$base_rate}<br>";
+            $min = $highest_price * ($base_rate > 0.77 ? 0.77 : $base_rate);
+            for ($i = 1; $i <= 3; $i++) {
+                $lineStr .= "|";
+                for ($j = 1; $j <= 3; $j++) {
+                    $value = round($min *= $base_rate, 5);
+                    switch (TRUE) {
+                        case $value > 100 :
+                            $value = intval($value);
+                            break;
+                        case $value > 10 :
+                            $value = round($value, 2);
+                            break;
+                        case $value > 1:
+                            $value = round($value, 2);
+                            break;
+                        case $value > 0.1 :
+                            $value = round($value, 3);
+                            break;
+                        case $value > 0.01 :
+                            $value = round($value, 4);
+                            break;
+                    }
+                    $lineStr .= $value . "-";
+                }
+                $lineStr = trim($lineStr, "-");
+            }
+            $lineStr .= "|\n";
             fwrite($s, $lineStr);
         }
         fclose($s);
+        sdump($res->toArray());
     }
 
     /**
@@ -747,10 +782,48 @@ class Bi extends Controller
      */
     function writeFileSuggest()
     {
-        $s = fopen(__DIR__ . "/suggest.md", "a");
+        $s = fopen(APP_PATH . "/public/static/建议.md", "a");
         fwrite($s, $GLOBALS['markdown_content']);
         fwrite($s, "<br>\n");
         fclose($s);
+    }
+
+    /**
+     * 币安合约
+     */
+    public function binanceFutures()
+    {
+        $res = JokeTrade::instance()->where([
+            "platform" => "币安合约",
+        ])->select();
+        foreach ($res as $key => $value) {
+            JokeTrade::instance()->delete($value['id']);
+        }
+        append_file(APP_PATH . "/public/static/合约.md", date("Y-m-d H:i:s") . "套套<br>\n");
+        $timestamp = time() . "000";
+        $dateStr = "timestamp={$timestamp}";
+        $sign = hash_hmac("sha256", $dateStr,
+            "wtYEEGbTRwO2w1BnNklcG8hL6fEue3TXKSFnzDjKIJsOc9klGLcbw8TTYdRmExXH");
+        $url = 'https://dapi.binance.com/dapi/v1/positionRisk?' . $dateStr . "&signature={$sign}";
+        $header = ["X-MBX-APIKEY" => "bQFVXRGsAOg8C3i6vZUSa9cMtsfvNBuAnzUbYt9awl1C4h8HWXqaLrpG7C2G31UP"];
+        $res = proxy_get($url, [], $header);
+        foreach ($res as $key => $value) {
+            if (!empty($value['positionAmt'])) {
+                $value['entryPrice'] = round($value['entryPrice'], 3);
+                append_file(APP_PATH . "/public/static/合约.md",
+                    "|{$value['symbol']}|{$value['entryPrice']}({$value['positionAmt']})|" . "\n");
+                JokeTrade::instance()->insert([
+                    'symbol' => $value['symbol'],
+                    'platform' => "币安合约",
+                    'price' => $value['entryPrice'],
+                    'num' => $value['positionAmt'],
+                    'create_time' => time(),
+                    'update_time' => time(),
+                ]);
+            }
+        }
+        append_file(APP_PATH . "/public/static/合约.md", "<br>\n");
+        sdump("finish");
     }
 
     /**
@@ -758,18 +831,24 @@ class Bi extends Controller
      */
     public function binanceTrade()
     {
-        append_file("binanceTrade.md", date("Y-m-d H:i:s") . "套套<br>\n");
+        $res = JokeTrade::instance()->where([
+            "platform" => "币安",
+        ])->select();
+        foreach ($res as $key => $value) {
+            JokeTrade::instance()->delete($value['id']);
+        }
+        append_file(APP_PATH . "/public/static/现货.md", date("Y-m-d H:i:s") . "套套<br>\n");
         foreach (BINANCETRADEMAP as $key => $value) {
             $res = $this->binanceWaitSell(str_replace("-", "", $key), $value);
             if (!empty($res)) {
-                append_file("binanceTrade.md", $res);
+                append_file(APP_PATH . "/public/static/现货.md", $res);
                 echo "$key-success<br><br>\n";
                 usleep(200000);
             } else {
                 echo "$key-defeated<br><br>\n";
             }
         }
-        append_file("binanceTrade.md", "<br>\n");
+        append_file(APP_PATH . "/public/static/现货.md", "<br>\n");
         sdump("finish");
     }
 
@@ -778,17 +857,23 @@ class Bi extends Controller
      */
     public function ouyiTrade()
     {
-        append_file("ouyiTrade.md", date("Y-m-d H:i:s") . "套套<br>\n");
+        $res = JokeTrade::instance()->where([
+            "platform" => "欧易",
+        ])->select();
+        foreach ($res as $key => $value) {
+            JokeTrade::instance()->delete($value['id']);
+        }
+        append_file(APP_PATH . "/public/static/欧易现货.md", date("Y-m-d H:i:s") . "套套<br>\n");
         foreach (OUYITRADEMAP as $key => $value) {
             $res = $this->ouyiWaitSell($key, $value);
             if (!empty($res)) {
-                append_file("ouyiTrade.md", $res);
+                append_file(APP_PATH . "/public/static/欧易现货.md", $res);
                 echo "$key-success<br><br>\n";
             } else {
                 echo "$key-defeated<br><br>\n";
             }
         }
-        append_file("ouyiTrade.md", "<br>\n");
+        append_file(APP_PATH . "/public/static/欧易现货.md", "<br>\n");
         sdump("finish");
     }
 
@@ -894,15 +979,17 @@ class Bi extends Controller
         foreach ($wait_sell as $key => $value) {
             $ret .= "{$value["fillPx"]}({$value["quoteQty"]}),";
             $sum += $value["quoteQty"];
+            if ($value["quoteQty"] > 10) {
+                JokeTrade::instance()->insert([
+                    'symbol' => $instid,
+                    'platform' => "欧易",
+                    'price' => $value["fillPx"],
+                    'num' => $value["quoteQty"],
+                    'create_time' => time(),
+                    'update_time' => time(),
+                ]);
+            }
         }
-
-//        if (!empty($sellArr)) {
-//            foreach ($sellArr as $key => $value) {
-//                if ($value["quoteQty"] > 10) {
-//                    $ret .= "{$value["fillPx"]}(-{$value["quoteQty"]}),";
-//                }
-//            }
-//        }
         if ($sum > 10) {
             echo "|$instid($platform)($sum)|$ret|<br>\n";
             return "|$instid($platform)($sum)|$ret|\n";
@@ -1003,8 +1090,19 @@ class Bi extends Controller
         $ret = "";
         $sum = 0;
         foreach ($wait_sell as $key => $value) {
+            $value["price"] = (string)$value["price"];
             $ret .= "{$value["price"]}({$value["quoteQty"]}),";
             $sum += $value["quoteQty"];
+            if ($value["quoteQty"] > 10) {
+                JokeTrade::instance()->insert([
+                    'symbol' => $instid,
+                    'platform' => "币安",
+                    'price' => $value["price"],
+                    'num' => $value["quoteQty"],
+                    'create_time' => time(),
+                    'update_time' => time(),
+                ]);
+            }
         }
 //        if (!empty($sellArr)) {
 //            foreach ($sellArr as $key => $value) {

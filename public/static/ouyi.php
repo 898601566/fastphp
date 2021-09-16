@@ -628,20 +628,23 @@ function the_print($data)
  */
 function writeContractLadder($data)
 {
-    $s = fopen(__DIR__ . "/contract.md", "a");
+    $s = fopen(APP_PATH . "/public/static/币本位阶梯.md", "w");
+    fwrite($s, "# 币本位阶梯\n\n");
     fwrite($s, "|BI|最高|5|10|20|\n");
     fwrite($s, "|:-:|:-:|:-:|:-:|:-:|\n");
     foreach ($data as $key => $value) {
         $value = round($value, 5);
-//        $platform = BIMAP[$key];
         $lineStr = "|{$key}|{$value}";
-        $value *= 0.618;
         for ($i = 0; $i < 3; $i++) {
-            $lineStr .= "|" . round($value * 0.9, 5);
-            $lineStr .= "-" . round($value * 0.8, 5);
-            $lineStr .= "-" . round($value * 0.7, 5);
-            $lineStr .= "-" . round($value * 0.6, 5);
-            $lineStr .= "-" . round($value *= 0.5, 5);
+            if (0 == $i) {
+                $lineStr .= "|";
+                $lineStr .= round($value *= 0.5, 5)."(5)";
+            }
+            $lineStr .= "|" . round($value * 0.92, 5);
+            $lineStr .= "-" . round($value * 0.84, 5);
+            $lineStr .= "-" . round($value * 0.76, 5);
+            $lineStr .= "-" . round($value * 0.68, 5);
+            $lineStr .= "-" . round($value *= 0.6, 5);
         }
         $lineStr .= "|\n";
         fwrite($s, $lineStr);
@@ -659,7 +662,7 @@ function writeFileSuggest(array $content)
     $content = str_replace("<td>", "", $content);
     $content = str_replace("</td>", ",", $content);
     if (!empty($content)) {
-        $s = fopen(__DIR__ . "/suggest.md", "a");
+        $s = fopen(__DIR__ . "/suggest.md", "w");
         fwrite($s, $content);
         fwrite($s, "\n");
         fclose($s);
@@ -885,40 +888,48 @@ function main_handler($event, $context)
 
 if (!empty(MAIN)) {
     writeContractLadder([
-        "1INCH-USDT(Ouyi)" => "7.5",
-        "ADA-USDT(Common)" => "2.7",
-        "ALGO-USDT(Ouyi)" => "1.5",
-        "ATOM-USDT(Ouyi)" => "30",
-        "BCH-USDT(Common)" => "1600",
-        "BNB-USDT(Binance)" => "670",
-        "BSV-USDT(Ouyi)" => "400",
-        "BTC-USDT(Common)" => "62000",
-        "BTT-USDT(Ouyi)" => "0.013",
-        "CRV-USDT(Ouyi)" => "4.3",
-        "DASH-USDT(Ouyi)" => "450",
-        "DENT-USDT(Binance)" => "0.021",
-        "DOGE-USDT(Common)" => "0.71",
-        "DOT-USDT(Common)" => "45",
-        "EOS-USDT(Common)" => "13",
-        "EGLD-USDT(Binance)" => "220",
-        "ETC-USDT(Common)" => "160",
-        "ETH-USDT(Common)" => "4000",
-        "FIL-USDT(Binance)" => "210",
-        "GRT-USDT(Ouyi)" => "2.6",
-        "IOST-USDT(Ouyi)" => "0.086",
-        "IOTA-USDT(Ouyi)" => "2.4",
-        "KNC-USDT(Ouyi)" => "4.1",
-        "KSM-USDT(Ouyi)" => "580",
-        "LINK-USDT(Common)" => "50",
-        "LTC-USDT(Common)" => "400",
-        "ONT-USDT(Ouyi)" => "2.7",
-        "QTUM-USDT(Ouyi)" => "32",
-        "SUSHI-USDT(Ouyi)" => "22",
-        "THETA-USDT(Common)" => "14",
-        "TRX-USDT(Ouyi)" => "0.18",
-        "UNI-USDT(Common)" => "41",
-        "XLM-USDT(Common)" => "0.72",
-        "XRP-USDT(Common)" => "1.8",
+        "1INCH-USDT" => "7.18790",
+        "ADA-USDT" => "3.10100",
+        "ALGO-USDT" => "2.13830",
+        "ATOM-USDT" => "29.81000",
+        "BCH-USDT" => "1650.00000",
+        "BSV-USDT" => "400.86000",
+        "BTC-USDT" => "64854.00000",
+        "BTT-USDT" => "0.00922",
+        "CRV-USDT" => "3.60500",
+        "DASH-USDT" => "331.85000",
+        "DENT-USDT" => "0.02200",
+        "DOGE-USDT" => "0.73000",
+        "DOT-USDT" => "49.78000",
+        "EGLD-USDT" => "227.59800",
+        "EOS-USDT" => "14.90000",
+        "ETC-USDT" => "129.49800",
+        "ETH-USDT" => "4372.72000",
+        "FIL-USDT" => "195.69620",
+        "GRT-USDT" => "2.19799",
+        "IOST-USDT" => "0.08200",
+        "IOTA-USDT" => "2.48880",
+        "KNC-USDT" => "4.25000",
+        "KSM-USDT" => "537.00000",
+        "LINK-USDT" => "53.00000",
+        "LTC-USDT" => "394.37000",
+        "LUNA-USDT" => "42.99000",
+        "ONT-USDT" => "2.73800",
+        "QTUM-USDT" => "19.34600",
+        "RLC-USDT" => "15.00000",
+        "SOL-USDT" => "216.00000",
+        "SUSHI-USDT" => "22.53700",
+        "SXP-USDT" => "5.80000",
+        "THETA-USDT" => "15.80000",
+        "TRX-USDT" => "0.18000",
+        "UNI-USDT" => "44.04400",
+        "XLM-USDT" => "0.79850",
+        "XMR-USDT" => "390.57000",
+        "XRP-USDT" => "1.76580",
+        "XTZ-USDT" => "7.34150",
+        "YFI-USDT" => "77821.98000",
+        "YFII-USDT" => "5946.00000",
+        "ZEC-USDT" => "370.00000",
     ]);
 //0 */10 8-23 * * * *
 //    main_handler(1, 1);
