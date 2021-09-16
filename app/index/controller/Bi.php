@@ -730,43 +730,33 @@ class Bi extends Controller
     {
         $s = fopen(APP_PATH . "/public/static/币本位阶梯.md", "w");
         fwrite($s, "# 币本位阶梯\n\n");
-        fwrite($s, "|BI|最高|3|6|9|\n");
-        fwrite($s, "|:-:|:-:|:-:|:-:|:-:|\n");
+        fwrite($s, "|BI|现价|最高|恐慌|3|6|9|\n");
+        fwrite($s, "|:-:|:-:|:-:|:-:|:-:|:-:|:-:|\n");
         $res = MarketPrice::instance()->order(["symbol asc"])->select();
         foreach ($res as $key => $value) {
-            $highest_price = round($value["highest_price"], 5);
-            $lowest_price = round($value["lowest_price"], 5);
+            $highest_price = $this->roundValue($value["highest_price"]);
+            $lowest_price = $this->roundValue($value["lowest_price"]);
+            $now_price = $this->roundValue($value["now_price"]);
             $symbol = $value["symbol"];
-            $rate = round($value["lowest_price"] / $value["highest_price"], 2);
-            if ($rate > 0.618) {
+            $rate = round($lowest_price / $highest_price, 2);
+            $show_rate = round($now_price / $highest_price, 2);
+            if ($rate > 0.77) {
                 continue;
             }
             $base_rate = round(pow($rate, 1 / 6), 5);
-            $lineStr = "|{$symbol}|{$highest_price}";
+            $lineStr = "|{$symbol}|{$now_price}|{$highest_price}|{$show_rate}";
             echo "|{$symbol}|{$highest_price}|" . $rate . "|{$base_rate}<br>";
             $min = $highest_price * ($base_rate > 0.77 ? 0.77 : $base_rate);
             for ($i = 1; $i <= 3; $i++) {
                 $lineStr .= "|";
                 for ($j = 1; $j <= 3; $j++) {
                     $value = round($min *= $base_rate, 5);
-                    switch (TRUE) {
-                        case $value > 100 :
-                            $value = intval($value);
-                            break;
-                        case $value > 10 :
-                            $value = round($value, 2);
-                            break;
-                        case $value > 1:
-                            $value = round($value, 2);
-                            break;
-                        case $value > 0.1 :
-                            $value = round($value, 3);
-                            break;
-                        case $value > 0.01 :
-                            $value = round($value, 4);
-                            break;
+                    $value = $this->roundValue($value);
+                    if ($base_rate != 0 && $value / $base_rate >= $now_price && $value <= $now_price) {
+                        $lineStr .= "**" . $value . "**-";
+                    } else {
+                        $lineStr .= $value . "-";
                     }
-                    $lineStr .= $value . "-";
                 }
                 $lineStr = trim($lineStr, "-");
             }
@@ -775,6 +765,37 @@ class Bi extends Controller
         }
         fclose($s);
         sdump($res->toArray());
+    }
+
+    protected function roundValue($value)
+    {
+        switch (TRUE) {
+            case $value > 10000 :
+                return intval($value);
+            case $value > 1000 :
+                return round($value, 1);
+            case $value > 100 :
+                return round($value, 1);
+            case $value > 10 :
+                return round($value, 2);
+            case $value > 1:
+                return round($value, 2);
+            case $value > 0.1 :
+                return round($value, 3);
+            case $value > 0.01 :
+                return round($value, 4);
+            case $value > 0.001 :
+                return round($value, 5);
+            case $value > 0.0001 :
+                return round($value, 6);
+            case $value > 0.00001 :
+                return round($value, 7);
+            case $value > 0.000001 :
+                return round($value, 8);
+            default :
+                return $value;
+        }
+        return $value;
     }
 
     /**
@@ -815,7 +836,7 @@ class Bi extends Controller
                 JokeTrade::instance()->insert([
                     'symbol' => $value['symbol'],
                     'platform' => "币安合约",
-                    'price' => $value['entryPrice'],
+                    'price' => $this->roundValue($value['entryPrice']*1.11),
                     'num' => $value['positionAmt'],
                     'create_time' => time(),
                     'update_time' => time(),
@@ -902,100 +923,61 @@ class Bi extends Controller
         $res = proxy_get($url, [], $header)['data'];
         //价格排序
         array_multisort(array_column($res, "fillPx"), SORT_DESC, $res);
+        //价格录入
+//        fillPx 价格
+//        fillSz 数量
+
         $buyArr = [];
         $sellArr = [];
+        $buyMoneySum = 0;
+        $sellMoneySum = 0;
+        $sellNumSum = 0;
+        $buyNumSum = 0;
         //价格录入
         foreach ($res as $key => $value) {
             $value['quoteQty'] = $value['fillPx'] * $value['fillSz'];
+            $value['qty'] = $value['fillSz'];
+            $value['quoteQty'] = $value['fillPx'] * $value['fillSz'];
             if (!empty($value["side"] == "buy")) {
                 $buyArr[] = $value;
+                $buyMoneySum += $value['quoteQty'];
+                $buyNumSum += $value['qty'];
             } else {
                 $sellArr[] = $value;
+                $sellMoneySum += $value['quoteQty'];
+                $sellNumSum += $value['qty'];
             }
         }
         //价格抵消
-        foreach ($buyArr as $key2 => &$buyValue) {
-            foreach ($sellArr as $key1 => &$sellValue) {
-                if ($sellValue['fillPx'] > $buyValue['fillPx'] * 1.02 && $sellValue['quoteQty'] >= 0 &&
-                    $buyValue['quoteQty'] >= 0) {
-                    if ($sellValue['quoteQty'] > $buyValue['quoteQty']) {
-                        $sellValue['quoteQty'] -= $buyValue['quoteQty'];
-                        $buyValue['quoteQty'] = 0;
-                        unset($buyArr[$key2]);
-                    } else {
-                        if ($sellValue['quoteQty'] < $buyValue['quoteQty']) {
-                            $buyValue['quoteQty'] -= $sellValue['quoteQty'];
-                            $sellValue['quoteQty'] = 0;
-                            unset($sellArr[$key1]);
-                        } else {
-                            $buyValue['quoteQty'] = $sellValue['quoteQty'] = 0;
-                            unset($sellArr[$key1]);
-                            unset($buyArr[$key2]);
-                        }
-                    }
-                }
-                if ($buyValue['quoteQty'] < 1) {
-                    unset($buyArr[$key2]);
-                }
-                if ($sellValue['quoteQty'] < 1) {
-                    unset($sellArr[$key1]);
-                }
-            }
+        $surplusNumSum = $buyNumSum - $sellNumSum;
+        $surplusMoneySum = $buyMoneySum * 1.11 - $sellMoneySum;
+        if ($surplusNumSum == 0) {
+            $surplusSellPrice = 0;
+        } else {
+            $surplusSellPrice = $surplusMoneySum / $surplusNumSum;
         }
-
-        $wait_sell = [];
-        //构造波段(1.1)价格
-        foreach ($buyArr as $key => $value) {
-            $wait_sell[] = ['quoteQty' => ceil($value['quoteQty']), 'fillPx' => $value['fillPx'] * 1.11];
-        }
-        //价格排序
-        array_multisort(array_column($wait_sell, "fillPx"), SORT_ASC, $wait_sell);
-
-        //价格累加,主要是把数额小的合并了
-        $pre_key = -1;
-        $pre_value = 0;
-        $pre_flag = 0;
-        foreach ($wait_sell as $key => $wait_value) {
-            if ($pre_value) {
-                $wait_sell[$key]['quoteQty'] += $pre_value;
-                unset($wait_sell[$pre_key]);
-                $pre_value = 0;
-            }
-            if ($wait_sell[$key]['quoteQty'] <= 300) {
-                if (!empty($wait_sell[$pre_key]) &&
-                    $wait_sell[$pre_key]['fillPx'] * 1.1 >= $wait_sell[$key]['fillPx']) {
-                    $wait_sell[$key]['quoteQty'] += $wait_sell[$pre_key]['quoteQty'];
-                    unset($wait_sell[$pre_key]);
-                } elseif ($wait_sell[$key]['quoteQty'] <= 100) {
-                    $pre_value += $wait_sell[$key]['quoteQty'];
-                }
-            }
-            $pre_key = $key;
-        }
-
-
+        $surplusSellPrice = $this->roundValue($surplusSellPrice);
+        $surplusMoneySum = $this->roundValue($buyMoneySum - $sellMoneySum);
+        $buyMoneySum = $this->roundValue($buyMoneySum);
+        $sellMoneySum = $this->roundValue($sellMoneySum);
         $ret = "";
-        $sum = 0;
-        foreach ($wait_sell as $key => $value) {
-            $ret .= "{$value["fillPx"]}({$value["quoteQty"]}),";
-            $sum += $value["quoteQty"];
-            if ($value["quoteQty"] > 10) {
+        $ret .= "{$surplusSellPrice}({$surplusMoneySum}),";
+        echo "币:$instid,买入:$buyMoneySum,卖出:$sellMoneySum,剩余:$surplusMoneySum<br>\n";
+        if ($buyMoneySum != 0) {
+            if ($surplusMoneySum >= 10) {
                 JokeTrade::instance()->insert([
                     'symbol' => $instid,
                     'platform' => "欧易",
-                    'price' => $value["fillPx"],
-                    'num' => $value["quoteQty"],
+                    'price' => $surplusSellPrice,
+                    'num' => $surplusMoneySum,
                     'create_time' => time(),
                     'update_time' => time(),
                 ]);
+                return "|$instid($platform)($surplusMoneySum)|$ret|\n";
             }
-        }
-        if ($sum > 10) {
-            echo "|$instid($platform)($sum)|$ret|<br>\n";
-            return "|$instid($platform)($sum)|$ret|\n";
-        } else {
             return "";
         }
+        return "";
     }
 
     /**
@@ -1018,107 +1000,61 @@ class Bi extends Controller
         array_multisort(array_column($res, "price"), SORT_DESC, $res);
         $buyArr = [];
         $sellArr = [];
+        $buyMoneySum = 0;
+        $sellMoneySum = 0;
+        $sellNumSum = 0;
+        $buyNumSum = 0;
+//    "price"// 成交价格
+//    "qty" // 成交量
+//    "quoteQty" // 成交金额
         //价格录入
         foreach ($res as $key => $value) {
             if (!empty($value["isBuyer"])) {
                 $buyArr[] = $value;
+                $buyMoneySum += $value['quoteQty'];
+                $buyNumSum += $value['qty'];
             } else {
                 $sellArr[] = $value;
+                $sellMoneySum += $value['quoteQty'];
+                $sellNumSum += $value['qty'];
             }
         }
         //价格抵消
-        foreach ($buyArr as $key2 => &$buyValue) {
-            foreach ($sellArr as $key1 => &$sellValue) {
-                if ($sellValue['price'] > $buyValue['price'] * 1.02 && $sellValue['quoteQty'] >= 0 &&
-                    $buyValue['quoteQty'] >= 0) {
-                    if ($sellValue['quoteQty'] > $buyValue['quoteQty']) {
-                        $sellValue['quoteQty'] -= $buyValue['quoteQty'];
-                        $buyValue['quoteQty'] = 0;
-                        unset($buyArr[$key2]);
-                    } else {
-                        if ($sellValue['quoteQty'] < $buyValue['quoteQty']) {
-                            $buyValue['quoteQty'] -= $sellValue['quoteQty'];
-                            $sellValue['quoteQty'] = 0;
-                            unset($sellArr[$key1]);
-                        } else {
-                            $buyValue['quoteQty'] = $sellValue['quoteQty'] = 0;
-                            unset($sellArr[$key1]);
-                            unset($buyArr[$key2]);
-                        }
-                    }
-                }
-                if ($buyValue['quoteQty'] < 1) {
-                    unset($buyArr[$key2]);
-                }
-                if ($sellValue['quoteQty'] < 1) {
-                    unset($sellArr[$key1]);
-                }
-            }
+        $surplusNumSum = $buyNumSum - $sellNumSum;
+        $surplusMoneySum = $buyMoneySum * 1.11 - $sellMoneySum;
+        if ($surplusNumSum == 0) {
+            $surplusSellPrice = 0;
+        } else {
+            $surplusSellPrice = $surplusMoneySum / $surplusNumSum;
         }
-
-        $wait_sell = [];
-        //构造波段(1.1)价格
-        foreach ($buyArr as $key => $value) {
-            $wait_sell[] = ['quoteQty' => ceil($value['quoteQty']), 'price' => $value['price'] * 1.11];
-        }
-        //价格排序
-        array_multisort(array_column($wait_sell, "price"), SORT_ASC, $wait_sell);
-
-        //价格累加,主要是把数额小的合并了
-        $pre_key = -1;
-        $pre_value = 0;
-        $pre_flag = 0;
-        foreach ($wait_sell as $key => $wait_value) {
-            if ($pre_value) {
-                $wait_sell[$key]['quoteQty'] += $pre_value;
-                unset($wait_sell[$pre_key]);
-                $pre_value = 0;
-            }
-            if ($wait_sell[$key]['quoteQty'] <= 300) {
-                if (!empty($wait_sell[$pre_key]) &&
-                    $wait_sell[$pre_key]['price'] * 1.1 >= $wait_sell[$key]['price']) {
-                    $wait_sell[$key]['quoteQty'] += $wait_sell[$pre_key]['quoteQty'];
-                    unset($wait_sell[$pre_key]);
-                } elseif ($wait_sell[$key]['quoteQty'] <= 100) {
-                    $pre_value += $wait_sell[$key]['quoteQty'];
-                }
-            }
-            $pre_key = $key;
-        }
-
-
-        $ret = "";
-        $sum = 0;
-        foreach ($wait_sell as $key => $value) {
-            $value["price"] = (string)$value["price"];
-            $ret .= "{$value["price"]}({$value["quoteQty"]}),";
-            $sum += $value["quoteQty"];
-            if ($value["quoteQty"] > 10) {
+        $surplusSellPrice = $this->roundValue($surplusSellPrice);
+        $surplusMoneySum = $this->roundValue($buyMoneySum- $sellMoneySum);
+        $buyMoneySum = $this->roundValue($buyMoneySum);
+        $sellMoneySum = $this->roundValue($sellMoneySum);
+        if ($buyMoneySum != 0) {
+            $ret = "";
+            $ret .= "{$surplusSellPrice}({$surplusMoneySum}),";
+            echo "币:$instid,买入:$buyMoneySum,卖出:$sellMoneySum,剩余:$surplusMoneySum<br>\n";
+            MarketPrice::instance()->update([
+                'sum_usdt' => $buyMoneySum,
+                'update_time' => time(),
+            ], [
+                'symbol' => str_replace("USDT","-USDT",$instid),
+            ]);
+            if ($surplusMoneySum >= 10) {
                 JokeTrade::instance()->insert([
                     'symbol' => $instid,
                     'platform' => "币安",
-                    'price' => $value["price"],
-                    'num' => $value["quoteQty"],
+                    'price' => $surplusSellPrice,
+                    'num' => $surplusMoneySum,
                     'create_time' => time(),
                     'update_time' => time(),
                 ]);
+                return "|$instid($platform)($surplusMoneySum)|$ret|\n";
             }
-        }
-//        if (!empty($sellArr)) {
-//            foreach ($sellArr as $key => $value) {
-//                if ($value["quoteQty"] > 10) {
-//                    $ret .= "{$value["fillPx"]}(-{$value["quoteQty"]}),";
-//                }
-//            }
-//        }
-        if ($sum > 10) {
-            echo "|$instid($platform)($sum)|$ret|<br>\n";
-            return "|$instid($platform)($sum)|$ret|\n";
-        } else {
             return "";
         }
-
-
+        return "";
     }
 
 }
