@@ -490,7 +490,6 @@ EOF;
             'BCH' => '1650',
             'MANA' => '1.67',
             'DENT' => '0.022',
-            'SHIB' => '5000',
         ];
         $data = [];
         $mergeCellrows = [1];

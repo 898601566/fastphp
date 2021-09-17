@@ -87,7 +87,6 @@ define("BINANCETRADEMAP", [
     'MATIC-USDT' => 'Binance现货',
     'SXP-USDT' => 'Binance现货',
     'SOL-USDT' => 'Binance合约',
-    'SHIB-USDT' => 'Binance现货',
     'THETA-USDT' => 'Binance合约',
     'TRX-USDT' => 'Binance合约',
     'UNI-USDT' => 'Binance合约',
@@ -730,9 +729,10 @@ class Bi extends Controller
     {
         $s = fopen(APP_PATH . "/public/static/币本位阶梯.md", "w");
         fwrite($s, "# 币本位阶梯\n\n");
-        fwrite($s, "|BI|现价|最高|恐慌|3|6|9|\n");
+        fwrite($s, "|BI|现价|最高|恐慌|(6)1+2+3|(10)3+4+5|(24)7+8+9|\n");
         fwrite($s, "|:-:|:-:|:-:|:-:|:-:|:-:|:-:|\n");
         $res = MarketPrice::instance()->order(["symbol asc"])->select();
+        $fileString = [];
         foreach ($res as $key => $value) {
             $highest_price = $this->roundValue($value["highest_price"]);
             $lowest_price = $this->roundValue($value["lowest_price"]);
@@ -747,21 +747,32 @@ class Bi extends Controller
             $lineStr = "|{$symbol}|{$now_price}|{$highest_price}|{$show_rate}";
             echo "|{$symbol}|{$highest_price}|" . $rate . "|{$base_rate}<br>";
             $min = $highest_price * ($base_rate > 0.77 ? 0.77 : $base_rate);
+            $example = $this->roundValue($highest_price * 0.618);
             for ($i = 1; $i <= 3; $i++) {
                 $lineStr .= "|";
                 for ($j = 1; $j <= 3; $j++) {
                     $value = round($min *= $base_rate, 5);
                     $value = $this->roundValue($value);
                     if ($base_rate != 0 && $value / $base_rate >= $now_price && $value <= $now_price) {
-                        $lineStr .= "**" . $value . "**-";
+                        $lineStr .= "**" . ($value > $example ? $example : $value) . "**-";
                     } else {
-                        $lineStr .= $value . "-";
+                        $lineStr .= ($value > $example ? $example : $value) . "-";
                     }
                 }
                 $lineStr = trim($lineStr, "-");
             }
             $lineStr .= "|\n";
-            fwrite($s, $lineStr);
+            $lineStr = str_replace("-USDT", "", $lineStr);
+            if (empty($fileString[$show_rate])) {
+                $fileString[$show_rate] = [];
+            }
+            $fileString[$show_rate . ""][] = $lineStr;
+        }
+        ksort($fileString);
+        foreach ($fileString as $key => $value) {
+            foreach ($value as $key2 => $value2) {
+                fwrite($s, $value2);
+            }
         }
         fclose($s);
         sdump($res->toArray());
@@ -836,7 +847,7 @@ class Bi extends Controller
                 JokeTrade::instance()->insert([
                     'symbol' => $value['symbol'],
                     'platform' => "币安合约",
-                    'price' => $this->roundValue($value['entryPrice']*1.11),
+                    'price' => $this->roundValue($value['entryPrice'] * 1.11),
                     'num' => $value['positionAmt'],
                     'create_time' => time(),
                     'update_time' => time(),
@@ -1028,7 +1039,7 @@ class Bi extends Controller
             $surplusSellPrice = $surplusMoneySum / $surplusNumSum;
         }
         $surplusSellPrice = $this->roundValue($surplusSellPrice);
-        $surplusMoneySum = $this->roundValue($buyMoneySum- $sellMoneySum);
+        $surplusMoneySum = $this->roundValue($buyMoneySum - $sellMoneySum);
         $buyMoneySum = $this->roundValue($buyMoneySum);
         $sellMoneySum = $this->roundValue($sellMoneySum);
         if ($buyMoneySum != 0) {
@@ -1039,7 +1050,7 @@ class Bi extends Controller
                 'sum_usdt' => $buyMoneySum,
                 'update_time' => time(),
             ], [
-                'symbol' => str_replace("USDT","-USDT",$instid),
+                'symbol' => str_replace("USDT", "-USDT", $instid),
             ]);
             if ($surplusMoneySum >= 10) {
                 JokeTrade::instance()->insert([
