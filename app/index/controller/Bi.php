@@ -953,6 +953,7 @@ class Bi extends Controller
     protected function ouyiWaitSell($instid = 'OKB-USDT', $platform = '')
     {
         $utc = gmdate("Y-m-d\TH:i:s\Z");
+        sdump($utc);
         $requestPath = "/api/v5/trade/fills-history?instType=SPOT&instId=" . $instid;
         $dateStr = $utc . 'GET' . $requestPath;
         $sign = base64_encode(hash_hmac("sha256", $dateStr,
