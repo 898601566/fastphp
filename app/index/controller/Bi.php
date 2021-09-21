@@ -729,37 +729,14 @@ class Bi extends Controller
     {
         $s = fopen(APP_PATH . "/public/static/币本位阶梯.md", "w");
         fwrite($s, "# 币本位阶梯\n\n");
-        fwrite($s, "|BI|现价|最高|恐慌|5|10|20|\n");
+        fwrite($s, "|BI|现价|最高|恐慌|3(1,3,5)|6|12|\n");
         fwrite($s, "|:-:|:-:|:-:|:-:|:-:|:-:|:-:|\n");
-        $res = MarketPrice::instance()->order(["symbol asc"])->select();
+        $res = MarketPrice::instance()->order(["symbol asc"])
+                          ->where("is_used","=", 1)
+                          ->select();
         $fileString = [];
         foreach ($res as $key => $value) {
             $symbol = str_replace("-USDT", "", $value["symbol"]);
-            if (!in_array($symbol, [
-                "ADA",
-                "BCH",
-                "BNB",
-                "BSV",
-                "BTC",
-                "DOGE",
-                "DOT",
-                "EGLD",
-                "EOS",
-                "ETC",
-                "ETH",
-                "FIL",
-                "LINK",
-                "LTC",
-                "LUNA",
-                "SOL",
-                "THETA",
-                "TRX",
-                "UNI",
-                "XLM",
-                "XRP",
-            ])) {
-                continue;
-            }
             $highest_price = $this->roundValue($value["highest_price"]);
             $lowest_price = $this->roundValue($value["lowest_price"]);
             $now_price = $this->roundValue($value["now_price"]);
@@ -769,20 +746,20 @@ class Bi extends Controller
             if ($rate > 0.77) {
                 continue;
             }
-            $base_rate = round(pow($rate, 1 / 9), 5);
+            $base_rate = round(pow($rate, 1 / 5), 5);
             $lineStr = "|{$symbol}|{$now_price}|{$highest_price}|{$show_rate}";
             echo "|{$symbol}|{$highest_price}|" . $rate . "|{$base_rate}<br>";
             $min = $highest_price * $base_rate;
-            $example = $this->roundValue($highest_price * 0.618);
+            $example = $this->roundValue($highest_price * 0.631);
             for ($i = 1; $i <= 3; $i++) {
                 $lineStr .= "|";
-                for ($j = 1; $j <= 5; $j++) {
+                for ($j = 1; $j <= 3; $j++) {
                     $value = round($min *= $base_rate, 5);
                     $value = $this->roundValue($value);
                     if ($base_rate != 0 && $value / $base_rate >= $now_price && $value <= $now_price) {
                         $lineStr .= "**" . ($value > $example ? $example : $value) . "**-";
                     } else {
-                        $lineStr .= ($value > $example ? $example : $value) . "-";
+                        $lineStr .= ($value > $example ? "***" .$example. "***" : $value) . "-";
                     }
                 }
                 $lineStr = trim($lineStr, "-");
@@ -794,13 +771,13 @@ class Bi extends Controller
             $fileString[$show_rate . ""][] = $lineStr;
             fwrite($s, $lineStr);
         }
-        foreach ($fileString as $key => $value) {
-            foreach ($value as $key2 => $value2) {
-                fwrite($s, $value2);
-            }
-        }
+//        foreach ($fileString as $key => $value) {
+//            foreach ($value as $key2 => $value2) {
+//                fwrite($s, $value2);
+//            }
+//        }
         fwrite($s, "\n");
-        fwrite($s, "|BI|现价|最高|恐慌|5|10|20|\n");
+        fwrite($s, "|BI|现价|最高|恐慌|3(1,3,5)|6|12|\n");
         fwrite($s, "|:-:|:-:|:-:|:-:|:-:|:-:|:-:|\n");
         ksort($fileString);
         foreach ($fileString as $key => $value) {
