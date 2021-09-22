@@ -727,10 +727,12 @@ class Bi extends Controller
      */
     function writeContractLadder()
     {
+        $title = "|BI|现价|最高|恐慌|1|2|4|8|16|32|\n";
+        $format = "|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|\n";
         $s = fopen(APP_PATH . "/public/static/币本位阶梯.md", "w");
         fwrite($s, "# 币本位阶梯\n\n");
-        fwrite($s, "|BI|现价|最高|恐慌|3(1,3,5)|6|12|\n");
-        fwrite($s, "|:-:|:-:|:-:|:-:|:-:|:-:|:-:|\n");
+        fwrite($s, $title);
+        fwrite($s, $format);
         $res = MarketPrice::instance()->order(["symbol asc"])
                           ->where("is_used","=", 1)
                           ->select();
@@ -746,20 +748,20 @@ class Bi extends Controller
             if ($rate > 0.77) {
                 continue;
             }
-            $base_rate = round(pow($rate, 1 / 5), 5);
+            $base_rate = round(pow($rate, 1 / 7), 5);
             $lineStr = "|{$symbol}|{$now_price}|{$highest_price}|{$show_rate}";
             echo "|{$symbol}|{$highest_price}|" . $rate . "|{$base_rate}<br>";
             $min = $highest_price * $base_rate;
-            $example = $this->roundValue($highest_price * 0.631);
-            for ($i = 1; $i <= 3; $i++) {
+            $example = $this->roundValue($highest_price * 0.618);
+            for ($i = 1; $i <= 6; $i++) {
                 $lineStr .= "|";
-                for ($j = 1; $j <= 3; $j++) {
+                for ($j = 1; $j <= 2; $j++) {
                     $value = round($min *= $base_rate, 5);
                     $value = $this->roundValue($value);
                     if ($base_rate != 0 && $value / $base_rate >= $now_price && $value <= $now_price) {
-                        $lineStr .= "**" . ($value > $example ? $example : $value) . "**-";
+                        $lineStr .= "***" . ($value > $example ? $example : $value) . "***-";
                     } else {
-                        $lineStr .= ($value > $example ? "***" .$example. "***" : $value) . "-";
+                        $lineStr .= ($value > $example ? "**" .$example. "**" : $value) . "-";
                     }
                 }
                 $lineStr = trim($lineStr, "-");
@@ -777,8 +779,8 @@ class Bi extends Controller
 //            }
 //        }
         fwrite($s, "\n");
-        fwrite($s, "|BI|现价|最高|恐慌|3(1,3,5)|6|12|\n");
-        fwrite($s, "|:-:|:-:|:-:|:-:|:-:|:-:|:-:|\n");
+        fwrite($s, $title);
+        fwrite($s, $format);
         ksort($fileString);
         foreach ($fileString as $key => $value) {
             foreach ($value as $key2 => $value2) {
@@ -930,7 +932,6 @@ class Bi extends Controller
     protected function ouyiWaitSell($instid = 'OKB-USDT', $platform = '')
     {
         $utc = gmdate("Y-m-d\TH:i:s\Z");
-        sdump($utc);
         $requestPath = "/api/v5/trade/fills-history?instType=SPOT&instId=" . $instid;
         $dateStr = $utc . 'GET' . $requestPath;
         $sign = base64_encode(hash_hmac("sha256", $dateStr,
@@ -1001,6 +1002,26 @@ class Bi extends Controller
             return "";
         }
         return "";
+    }
+
+
+    public function ouyiContract()
+    {
+        $utc = gmdate("Y-m-d\TH:i:s\Z");
+        $requestPath = "/api/v5/account/positions";
+        $dateStr = $utc . 'GET' . $requestPath;
+        $sign = base64_encode(hash_hmac("sha256", $dateStr,
+            "79259294E6138A03173896A6A75E6B7A", TRUE));
+        $url = 'https://www.okex.com' . $requestPath;
+        $header = [
+            "OK-ACCESS-KEY" => "79d27763-a463-4cc2-94e5-d9861347fb43",
+            "OK-ACCESS-SIGN" => $sign,
+            "OK-ACCESS-TIMESTAMP" => $utc,
+            "OK-ACCESS-PASSPHRASE" => "Ap225851",
+            "OK-TEXT-TO-SIGN" => $dateStr,
+        ];
+        $res = proxy_get($url, [], $header);
+        sdump($res);
     }
 
     /**
