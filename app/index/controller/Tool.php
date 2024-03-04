@@ -10,6 +10,8 @@ use common\template\Doclever;
 use fastphp\base\Config;
 use fastphp\base\Controller;
 use fastphp\base\Request;
+use Helper\ArrayHelper;
+use Helper\CurlHelper;
 use Helper\StringHelper;
 use PhpAmqpLib\Connection\AMQPStreamConnection;
 use PhpAmqpLib\Message\AMQPMessage;
@@ -125,6 +127,9 @@ class Tool extends Controller
                     case 'int':
                         $example = 0;
                         break;
+                    default:
+                        $example = 1;
+                        break;
                 }
                 $ret[$key] = [
                     'field' => $field,
@@ -152,14 +157,20 @@ class Tool extends Controller
             $param_where = $this->getParamWhere($ret);
             $laravel_param_where = $this->getLaravelParamWhere($ret);
             $field_key_str = $this->getFieldParam($ret);
-            $field_map_str = $this->getFieldMapParam($ret);
+            $field_map_comment_PHP = $this->getFieldMapCommentPHP($ret);
+            $field_map_comment_JSON = $this->getFieldMapCommentJSON($ret);
             $query_str = substr($query_str, 1);
             $javaHashMap = $this->javaHashMap($ret);
             $javaEntity = $this->javaEntity($ret);
             $javaVO = $this->javaVo($ret);
-            $ret = compact('javaHashMap', 'javaVO', 'javaEntity', 'apidoc', 'field_key_str', 'field_map_str',
-                'hyperf_request_str',
-                'hyperf_responce_str', 'query_str', 'param_where', 'laravel_param_where');
+            $ret = compact(
+//                'javaHashMap', 'javaVO', 'javaEntity','apidoc',
+//                'hyperf_request_str','hyperf_responce_str',
+                'param_where', 'field_key_str', 'field_map_comment_PHP',
+                'field_map_comment_JSON'
+//                'query_str'
+//                'laravel_param_where'
+            );
         }
         $this->assign('source', $source);
         $this->assign('ret', $ret);
@@ -201,6 +212,32 @@ class Tool extends Controller
             $str2 .= "'{$value['field']}'=>'{$value['field']},'\n";
         }
         return $str1 . "\n" . $str2;
+    }
+
+    /**
+     * 生成FieldMapComment格式的PHP文档
+     */
+    protected function getFieldMapCommentPHP($source)
+    {
+        $str = '';
+        foreach ($source as $key => $value) {
+            $str .= "'{$value['field']}'=>'{$value['comment']}'\n";
+        }
+        return $str;
+    }
+
+    /**
+     * 生成FieldMapComment格式的JSON文档
+     */
+    protected function getFieldMapCommentJSON($source)
+    {
+        $str = "{\n";
+        foreach ($source as $key => $value) {
+            $str .= "\t\"{$value['field']}\":\"{$value['comment']}\",\n";
+        }
+        $str = rtrim($str, ",\n");
+        $str .= "\n}";
+        return $str;
     }
 
     /**
@@ -289,8 +326,8 @@ class Tool extends Controller
         foreach ($source as $key => $value) {
             switch (TRUE) {
                 case $value['type'] == 'timestamp' || $value['type'] == 'datetime' ||
-                     FALSE !== strpos($value['field'], 'date') ||
-                     FALSE !== strpos($value['field'], 'time'):
+                    FALSE !== strpos($value['field'], 'date') ||
+                    FALSE !== strpos($value['field'], 'time'):
                     $str .= <<<EOF
         if (!empty(\$params['{$value['field']}_start'])) {
                 \$where[] = [\$alias . '{$value['field']}', '>=', \$params['{$value['field']}_start']];
@@ -343,8 +380,8 @@ EOF;
         foreach ($source as $key => $value) {
             switch (TRUE) {
                 case $value['type'] == 'timestamp' || $value['type'] == 'datetime' ||
-                     FALSE !== strpos($value['field'], 'date') ||
-                     FALSE !== strpos($value['field'], 'time'):
+                    FALSE !== strpos($value['field'], 'date') ||
+                    FALSE !== strpos($value['field'], 'time'):
                     $str .= <<<EOF
         if (isset(\$params['{$value['field']}_start'])) {
                 \$where[] = [\$alias . '{$value['field']}', '>=', \$params['{$value['field']}_start']];
@@ -436,7 +473,6 @@ EOF;
             $template);
         $template = str_replace('<outParam>', rtrim($outParam, ','),
             $template);
-        file_put_contents(APP_PATH . "public/doclever/table.json", $template);
         return TRUE;
     }
 
@@ -472,7 +508,7 @@ EOF;
     {
 
         $config = [
-            'path' => APP_PATH . '/public/' // xlsx文件保存路径
+            'path' => APP_PATH . '/public/', // xlsx文件保存路径
         ];
         $excel = new \Vtiful\Kernel\Excel($config);
 // fileName 会自动创建一个工作表，你可以自定义该工作表名称，工作表名称为可选参数
@@ -517,8 +553,7 @@ EOF;
                 $i++;
             }
             $excel->output();
-        }
-        catch (\Exception $exception) {
+        } catch (\Exception $exception) {
             sdump($exception);
         }
         sdump($data);
@@ -845,6 +880,74 @@ EOF;
         return TRUE;
     }
 
+    /**
+     * @return null
+     */
+    public function test()
+    {
+// 返回json格式
+        header("Content-type:application/json");
+// app_key
+        $app_key = "34409221";
+// app_secret
+        $app_secret = "bc773b8c5d1d5cf2d47b53b5d7981dbe";
+// $method
+        $method = "taobao.tbk.dg.material.optional";
 
+        $adzone_id = "114967050479";
 
+        $timestamp = date("Y-m-d H:i:s");
+        $apiParams = [
+            "app_key" => $app_key,
+            "method" => $method,
+            "v" => "2.0",
+            "timestamp" => $timestamp,
+            "partner_id" => "top-apitools",
+            "format" => "json",
+            "sign_method" => "md5",
+            "simplify" => "true",
+            "q" => "粉红色的衣服",
+            "adzone_id" => $adzone_id,
+            "page_no" => "1",
+            "sort" => "total_sales",
+            "get_topn_rate" => "0",
+            "page_size" => "1",
+        ];
+
+        ksort($apiParams); // 按照参数名称升序排列
+
+        $signStr = '';
+        foreach ($apiParams as $key => $value) {
+            $signStr .= $key . $value;
+        }
+
+// md5签名算法需要前后拼接app_secret
+        $signText = $app_secret . $signStr . $app_secret;
+
+// 签名，返回的是大写的32位16进制字符串
+        $sign = strtoupper(MD5($signText));
+        $apiParams["sign"] = $sign;
+//// 拼接请求链接
+        $url = "https://gw.api.taobao.com/router/rest";
+        if (!empty($apiParams)) {
+            $data = is_array($apiParams) ? http_build_query($apiParams) : trim($apiParams, '&');
+            $url = rtrim($url, '&') . (strpos($url, '?') === FALSE ? '?' : '&') . $data;
+            $url = rtrim($url, '&');
+        }
+        $res = file_get_contents($url);
+        $res = json_decode($res, 1);
+        if (!empty($res['result_list'])) {
+            $res = ArrayHelper::arrayColumn($res['result_list'], ["title", "coupon_share_url", "pict_url", "item_url"]);
+            if (empty($res[0]["coupon_share_url"])) {
+                $res[0]["coupon_share_url"] = $res[0]["item_url"];
+            }
+            unset($res[0]["item_url"]);
+            echo json_encode($res, JSON_UNESCAPED_UNICODE);
+            return;
+        }
+        echo 500;
+    }
+}
+
+{
 }

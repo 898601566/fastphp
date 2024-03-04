@@ -1,14 +1,13 @@
 {
   "require": {
-    "phpunit/phpunit": "^8.4",
-    "monolog/monolog": "^2.0",
+    "phpunit/phpunit": "^7.0",
+    "monolog/monolog": "^1.0",
     "elasticsearch/elasticsearch": "~6.0",
     "phpfastcache/phpfastcache": "^7.1",
     "viest/php-ext-xlswriter-ide-helper": "dev-master",
-    "guzzlehttp/guzzle": "^7.2",
+    "guzzlehttp/guzzle": "^6.2",
     "alex-lee/php-model": "^1.0",
-    "alex-lee/php-helper": "^1.0",
-    "php-amqplib/php-amqplib": "^3.0"
+    "alex-lee/php-helper": "^1.0"
   },
   "repositories": [
     {
@@ -23,5 +22,12 @@
       "type": "composer",
       "url": "https://packagist.org"
     }
-  ]
+  ],
+  "autoload": {
+    "psr-4": {
+      "common\\": "common/",
+      "app\\": "app/",
+      "fastphp\\": "fastphp/"
+    }
+  }
 }

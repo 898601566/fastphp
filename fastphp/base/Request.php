@@ -40,7 +40,7 @@ class Request
         $this->initHost();
         $this->param = [];
         $this->request = [];
-        $url = $_SERVER['REQUEST_URI'];
+        $url = str_replace("//","/",$_SERVER['REQUEST_URI']);
         $url = $this->filterUrl($url);
         $this->analysisUrl($url);
     }

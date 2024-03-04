@@ -29,7 +29,6 @@ class Fastphp
         //加载公共文件
         require_once(APP_PATH . 'common/common.php');
 //        SPL Autoload
-        spl_autoload_register([$this, 'loadClass']);
         //加载配置文件
         $dotenv = EnvHelper::instance()->load(APP_PATH . ".env");
 //      根据配置开启调试模式
@@ -80,9 +79,11 @@ class Fastphp
             $request->init();
         }
 
-
         $controller = sprintf('app\%s\controller\%s', $request->module, $request->controller);
         $module = sprintf('%s/app/%s', APP_PATH, $request->module);
+//        var_dump($argv,111);
+//        var_dump($module, $controller, $request->action);
+//        exit;
         if (!is_dir($module)) {
             BaseException::throwException(SystemException::模块不存在);
             return NULL;
@@ -150,6 +151,7 @@ class Fastphp
     public function loadClass($className)
     {
 //        echo $className;
+//        echo "<br>";
 //        echo "<br>";
         $classMap = $this->classMap();
         if (isset($classMap[$className])) {
