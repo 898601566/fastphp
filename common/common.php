@@ -22,6 +22,12 @@ function the_print($msg, $red = 1)
     }
 }
 
+/**
+ * 依次 dump 打印多个变量，并 halt 终止于最后一个
+ *
+ * @param mixed ...$source 待打印的变量（至少两个才有意义）
+ * @return mixed halt 的结果（程序实际已终止）
+ */
 function halt_plus($source = '')
 {
     $args_num = func_num_args();
@@ -33,6 +39,11 @@ function halt_plus($source = '')
 }
 
 
+/**
+ * 打印变量详情（var_dump 的 pre 美化版，不终止程序）
+ *
+ * @param mixed $source 待打印的变量
+ */
 function dump($source = '')
 {
     echo "<pre>";
@@ -41,6 +52,11 @@ function dump($source = '')
     return;
 }
 
+/**
+ * 打印变量并终止程序（调试断点用）
+ *
+ * @param mixed $source 待打印的变量
+ */
 function halt($source = '')
 {
     echo "<pre>";
@@ -50,6 +66,13 @@ function halt($source = '')
 }
 
 
+/**
+ * 生成框架路由 URL（Url::createUrl 的快捷方式）
+ *
+ * @param string $url   相对路径：一段为方法，两段为 控制器/方法，三段为 模块/控制器/方法
+ * @param array  $param 查询参数
+ * @return string 完整 URL
+ */
 function url($url, $param = [])
 {
     $url_obj = \fastphp\base\Url::instance();
@@ -99,12 +122,22 @@ function explode_double($subject, $delimiter1, $delimiter2, $clear = 1)
     return $content;
 }
 
-//css
+/**
+ * 生成带内联样式的 HTML 标签（调试输出美化用）
+ *
+ * @param string $tag   标签名，如 p、div
+ * @param string $style 内联样式
+ * @param string $str   标签内容
+ * @return string 拼接后的 HTML 片段
+ */
 function htmltag($tag, $style, $str)
 {
     return '<' . $tag . ' style="' . $style . '">' . $str . '</' . $tag . '>';
 }
 
+/**
+ * 开启一段 pre 包裹的输出缓冲（与 end_pre 配对使用）
+ */
 function start_pre()
 {
     ob_start();
@@ -112,6 +145,12 @@ function start_pre()
 
 }
 
+/**
+ * 结束 start_pre 开启的缓冲区，取出 pre 包裹的内容
+ *
+ * @param int $print 1 时立即输出内容，0 时仅返回
+ * @return string 缓冲区中的内容
+ */
 function end_pre($print = 1)
 {
     echo "</pre>";
@@ -121,10 +160,10 @@ function end_pre($print = 1)
 }
 
 /**
- * 追加文件
+ * 追加写入文件（不存在时自动创建）
  *
- * @param $filename
- * @param $str
+ * @param string $filename 目标文件路径
+ * @param string $str      追加的内容
  */
 function append_file($filename, $str)
 {
@@ -134,6 +173,17 @@ function append_file($filename, $str)
 }
 
 
+/**
+ * 通过本地代理发起 GET 请求并解析 JSON 响应
+ *
+ * 走 127.0.0.1:7890 本地代理（用于访问境外接口），跳过证书校验。
+ * 注意：请求异常时 $httpRes 未赋值，后续访问会二次报错。
+ *
+ * @param string $url    请求地址
+ * @param array|string $data 查询参数（数组自动拼接）
+ * @param array  $header 附加请求头
+ * @return array|false json_decode 后的数组；状态码非 200 时返回 false
+ */
 function proxy_get($url, $data = [], $header = [])
 {
     $data = is_array($data) ? http_build_query($data) : trim($data, '&');

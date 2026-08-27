@@ -3,7 +3,7 @@
 // 应用目录为当前目录
 define('APP_PATH', __DIR__ . '/');
 
-// 开启调试模式
+// 开启调试模式（仅作兜底，Fastphp 构造时会优先读取 .env 的 app.app_debug）
 define('APP_DEBUG', true);
 
 // 加载框架文件

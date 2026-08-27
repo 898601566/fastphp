@@ -13,11 +13,32 @@ use Helper\EnvHelper;
 use model\PDOOBJ;
 
 
+/**
+ * 框架引导类
+ *
+ * 职责分为两个阶段：
+ * 1. 构造阶段（__construct）：加载 Composer 自动加载与公共函数、解析 .env 环境配置、
+ *    设置错误报告级别、初始化数据库连接参数、注册全局错误/异常处理器；
+ * 2. 运行阶段（run）：清理遗留全局状态后进行路由分发，将控制器返回值交给 Response 输出。
+ *
+ * 使用方式见入口文件 index.php：
+ *   echo (new fastphp\Fastphp($config))->run();
+ */
 class Fastphp
 {
 //    use InstanceTrait;
+
+    /**
+     * @var array|null 框架配置（入口传入的配置已迁移至 .env，此属性当前未实际使用）
+     */
     protected $config = NULL;
 
+    /**
+     * 构造方法：完成框架启动前的全部初始化工作
+     *
+     * 注意：入口 index.php 虽以 new Fastphp($config) 形式传入配置数组，
+     * 但本方法未声明参数（PHP 会静默忽略多余实参），配置实际统一从 .env 读取。
+     */
     public function __construct()
     {
 //        设置核心目录
@@ -48,6 +69,13 @@ class Fastphp
 //        载入环境文件
     }
 
+    /**
+     * 应用运行入口
+     *
+     * @param int   $argc 命令行参数个数（CLI 模式传入，Web 模式为 0）
+     * @param array $argv 命令行参数，$argv[1..3] 依次为：模块/控制器/方法
+     * @return void 响应内容由 Response 直接输出（内部 echo + exit）
+     */
     public function run($argc = 0, $argv = [])
     {
 //      检测敏感字符并删除(反引用一个引用字符串)
@@ -64,7 +92,17 @@ class Fastphp
     }
 
     /**
-     *  路由处理
+     *  路由处理：解析请求 → 校验 → 实例化控制器并调用对应方法
+     *
+     * 支持两种入口：
+     * - Web：Request::init() 从 $_SERVER['REQUEST_URI'] 解析出 模块/控制器/方法 与斜杠参数
+     * - CLI：$argv[1..3] 直接指定 模块/控制器/方法，GET 参数置空
+     *
+     * 校验失败（模块目录/控制器类/方法不存在）时抛出 SystemException 中文常量异常。
+     *
+     * @param int   $argc 命令行参数个数
+     * @param array $argv 命令行参数
+     * @return mixed 控制器方法的返回值（通常为渲染后的视图字符串）
      */
     public function route($argc, $argv)
     {
@@ -131,7 +169,10 @@ class Fastphp
     }
 
     /**
-     *  设置开发环境
+     *  设置开发环境：根据 APP_DEBUG 决定错误展示方式
+     *
+     * 调试模式：错误直接输出到页面，便于开发排查；
+     * 生产模式：关闭页面展示，改为写入错误日志。
      */
     public function setReporting()
     {
@@ -147,7 +188,14 @@ class Fastphp
 
     }
 
-    // 自动加载类
+    /**
+     * 自动加载类（历史遗留，当前未被启用）
+     *
+     * Composer 的 PSR-4 自动加载已完全接管类加载（见 composer.json 的 autoload 配置），
+     * 本方法与 classMap() 仅作保留参考，无 spl_autoload_register 注册调用。
+     *
+     * @param string $className 含命名空间的完整类名
+     */
     public function loadClass($className)
     {
 //        echo $className;
@@ -174,11 +222,14 @@ class Fastphp
     }
 
     /**
-     * 删除敏感字符
+     * 递归删除敏感字符（反转义）
      *
-     * @param type $value
+     * 注意：数组分支存在历史缺陷——循环内赋值目标写成了局部变量 $value 而非 $source，
+     * 且缺少 return，数组入参不会被实际处理；所幸 magic_quotes 机制已在 PHP 5.4 移除，
+     * 上游 removeMagicQuotes() 亦为空实现，本方法当前不会被调用。
      *
-     * @return type
+     * @param string|array $source 待处理的字符串或数组
+     * @return string|array|null 处理后的数据
      */
     public function stripSlashesDeep($source)
     {
@@ -192,7 +243,9 @@ class Fastphp
     }
 
     /**
-     * 检测敏感字符并删除
+     * 检测敏感字符并删除（空实现）
+     *
+     * magic_quotes_gpc 已在 PHP 5.4.0 移除，无需再处理，保留方法壳以兼容旧调用链。
      */
     public function removeMagicQuotes()
     {

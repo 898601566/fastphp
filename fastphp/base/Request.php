@@ -5,6 +5,15 @@ namespace fastphp\base;
 /**
  * Class Request
  * @package fastphp\base
+ *
+ * 请求上下文（单例）：承载一次请求的全部信息
+ *
+ * 核心职责：
+ * 1. URL 解析（analysisUrl）：将 /模块/控制器/方法/key/value 拆解为路由三要素 + 斜杠参数；
+ * 2. 输入获取（get/post/input/input_extract）：统一入口读取请求数据。
+ *
+ * 斜杠参数成对合并进 $_GET，并通过 Fastphp::route() 的 call_user_func_array
+ * 作为方法参数传入 action，因此 action 形参名需与斜杠参数名一致。
  */
 class Request
 {
@@ -27,6 +36,12 @@ class Request
     {
     }
 
+    /**
+     * 初始化请求上下文（Web 模式入口，由 Fastphp::route() 调用）
+     *
+     * 流程：从 .env 读取默认路由兜底 → 应答 OPTIONS 预检 →
+     * 采集 $_SERVER/请求头/host → 解析 REQUEST_URI 得出路由与参数。
+     */
     public function init()
     {
         $this->url = '';
@@ -47,8 +62,13 @@ class Request
 
     /**
      * 本地项目去除project_name
-     * @param $url
-     * @return string|string[]|null
+     *
+     * 当应用部署在子目录（如 http://host/fastphp/index/...）时，
+     * 依据 .env 的 app.project_name 配置剔除 URL 中的项目名前缀，
+     * 使后续解析不受到子目录干扰。
+     *
+     * @param string $url 原始 URL 路径
+     * @return string|string[]|null 剔除项目名后的 URL
      */
     public function filterUrl($url)
     {
@@ -71,7 +91,10 @@ class Request
     }
 
     /**
-     * 初始化中间件
+     * 初始化中间件：CORS 跨域预检应答
+     *
+     * OPTIONS 请求直接返回跨域许可头与成功 JSON 并终止，
+     * 允许的请求头中包含自定义的 admin-token、sessionId。
      */
     public function initMiddle()
     {
@@ -93,7 +116,10 @@ class Request
     }
 
     /**
-     * 初始化Header
+     * 初始化Header：提取请求头并统一转为小写键
+     *
+     * 优先使用 apache_request_headers()；不可用时（如内置服务器、Nginx+FastCGI）
+     * 从 $_SERVER 的 HTTP_ 前缀项及 CONTENT_TYPE/CONTENT_LENGTH 还原。
      */
     public function initHeader()
     {
@@ -119,8 +145,15 @@ class Request
     }
 
     /**
-     * 解析URL,分离 module  controller action
-     * @get $url
+     * 解析URL,分离 module controller action
+     *
+     * 规则（/模块/控制器/方法/key1/value1/key2/value2）：
+     * 1. 先截取 "?" 前的路径部分，忽略文件后缀（如 .html）；
+     * 2. 依次取前三段填充 模块/控制器/方法，缺省回退到 .env 默认值；
+     * 3. 剩余段两两配对解析为斜杠参数（见 formatGet）；
+     * 4. param = 斜杠参数与 $_POST 的合并，供 input() 默认来源使用。
+     *
+     * @param string $url 已剔除项目名前缀的 URL 路径
      */
     public function analysisUrl($url)
     {
@@ -163,7 +196,7 @@ class Request
     }
 
     /**
-     * 初始化Server
+     * 初始化 host：拼接待办 URL 的根地址（//host/项目名，供 Url::createUrl 使用）
      */
     public function initHost()
     {
@@ -172,9 +205,13 @@ class Request
     }
 
     /**
-     * 格式化url传入参数
-     * @get $source_get
-     * @return mixed
+     * 格式化url传入参数：斜杠参数成对转关联数组
+     *
+     * 段序为奇数的作为键、偶数的作为值（/id/5 → ['id' => 5]），
+     * 结果与 $_GET 合并后写回超全局变量。
+     *
+     * @param array $source_get URL 解析后剩余的参数段
+     * @return array 合并后的 $_GET
      */
     public function formatGet($source_get)
     {
@@ -214,9 +251,14 @@ class Request
     }
 
     /**
-     * 获取输入数据
-     * @param string $key
-     * @param null $default
+     * 获取输入数据（按来源前缀取整组数据）
+     *
+     * 注意：本方法按 "get.xxx" 前缀返回对应的整组数组，$key 与 $default
+     * 参数当前未被真正使用（不按键取值、不应用默认值）。
+     *
+     * @param string $key    来源前缀，如 'get'、'post'、'param'，留空默认 param
+     * @param null   $default 未使用
+     * @return array 对应来源的数据集合
      */
     public function input($key = '', $default = NULL)
     {
@@ -239,9 +281,10 @@ class Request
     }
 
     /**
-     * 获取输入数据
+     * 获取输入数据（历史遗留：缺少 return，调用不会得到返回值，请改用 input/get/post）
+     *
      * @param string $key
-     * @param null $default
+     * @param null   $default
      */
     public function request($key, $default = NULL)
     {
@@ -249,9 +292,11 @@ class Request
     }
 
     /**
-     * 获取get数据
-     * @param string $key
-     * @param null $default
+     * 获取get数据：按键取斜杠参数与查询字符串合并后的值
+     *
+     * @param string $key      键名，留空不推荐（返回 null）
+     * @param mixed  $default  键不存在时的默认值
+     * @return mixed
      */
     public function get($key = '', $default = NULL)
     {
@@ -259,9 +304,11 @@ class Request
     }
 
     /**
-     * 获取post数据
-     * @param string $key
-     * @param null $default
+     * 获取post数据：按键取表单数据
+     *
+     * @param string $key     键名，留空不推荐（返回 null）
+     * @param mixed  $default 键不存在时的默认值
+     * @return mixed
      */
     public function post($key = '', $default = NULL)
     {

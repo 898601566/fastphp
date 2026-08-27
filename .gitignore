@@ -1,22 +1,36 @@
+# IDE
 .vscode/*
 !.vscode/settings.json
 !.vscode/tasks.json
 !.vscode/launch.json
 !.vscode/extensions.json
-.composer.lock
 .idea
-vendor
-*.log
-thinkphp
-.env
 nbproject/private/
-build/
 nbbuild/
-dist/
 nbdist/
 .nb-gradle/
-runtime
+build/
+dist/
+
+# Composer 依赖（composer.lock 需提交，勿加入忽略）
+vendor
+
+# 环境与本地配置（含敏感信息，勿提交）
+.env
 config/app.php
 config/database.php
-storage/logs/*
 
+# 运行时产物与日志
+runtime
+storage/logs/*
+*.log
+
+# PHPUnit 测试结果缓存
+.phpunit.result.cache
+
+# 历史遗留目录
+thinkphp
+
+# 系统文件
+Thumbs.db
+.DS_Store
